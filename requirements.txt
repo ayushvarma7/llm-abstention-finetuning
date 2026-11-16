@@ -16,3 +16,5 @@ matplotlib>=3.9
 tqdm>=4.66
 # Optional speed-up named in the proposal; install separately if used:
 # unsloth
+# Tests (optional)
+pytest>=8.0

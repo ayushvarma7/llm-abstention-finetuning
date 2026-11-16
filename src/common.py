@@ -59,6 +59,69 @@ def clause_messages(clause: str, summary: str | None = None) -> list[dict]:
     return msgs
 
 
+GSM8K_INSTRUCTION = (
+    "Solve the following math problem. Reason step by step, then give the final "
+    "answer on the last line in the form \"#### <number>\".\n\nProblem:\n{question}"
+)
+
+
+def gsm8k_messages(question: str, solution: str | None = None) -> list[dict]:
+    """Chat messages for GSM8K (solution=None for inference). Solutions end with '#### <answer>'."""
+    msgs = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": GSM8K_INSTRUCTION.format(question=question)},
+    ]
+    if solution is not None:
+        msgs.append({"role": "assistant", "content": solution})
+    return msgs
+
+
+MMLU_LETTERS = ("A", "B", "C", "D")
+MMLU_INSTRUCTION = (
+    "The following is a multiple choice question about {subject}. "
+    "Reply with only the letter of the correct answer.\n\n{question}\n{options}\nAnswer:"
+)
+
+
+def mmlu_messages(question: str, choices: list[str], subject: str) -> list[dict]:
+    """Chat messages for one MMLU question (inference only; never trained on)."""
+    options = "\n".join(f"{l}. {c}" for l, c in zip(MMLU_LETTERS, choices))
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": MMLU_INSTRUCTION.format(
+            subject=subject.replace("_", " "), question=question, options=options)},
+    ]
+
+
+def download(url: str, dest: str | Path) -> Path:
+    """Download url to dest once (resume-safe via a .part file); no-op if dest exists.
+
+    Uses certifi's CA bundle when installed: python.org builds on macOS ship
+    without system certificates, so plain urllib fails with CERTIFICATE_VERIFY_FAILED.
+    """
+    import ssl
+    import sys
+    import urllib.request
+
+    dest = Path(dest)
+    if dest.exists():
+        return dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        import certifi
+        ctx = ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        ctx = ssl.create_default_context()
+    print(f"[download] {url}", file=sys.stderr)
+    part = dest.with_name(dest.name + ".part")
+    req = urllib.request.Request(url, headers={"User-Agent": "llm-abstention-finetuning-data"})
+    with urllib.request.urlopen(req, context=ctx) as resp, open(part, "wb") as out:
+        while chunk := resp.read(1 << 20):
+            out.write(chunk)
+    part.rename(dest)
+    return dest
+
+
 def stable_id(*parts: str, n: int = 12) -> str:
     return hashlib.sha1("\x1f".join(parts).encode("utf-8")).hexdigest()[:n]
 

@@ -23,19 +23,24 @@ src/
   data/
     build_legal_corpus.py           Pile of Law -> clean, typed, deduped clauses (stdlib only)   [done]
     generate_clause_summaries.py    teacher model writes plain-English targets (GPU)           [done, not yet run on GPU]
-    build_gsm8k.py                  GSM8K train/eval splits                                     [todo]
+    build_gsm8k.py                  GSM8K train / eval / KL splits                              [done]
+    build_mmlu.py                   MMLU-300, stratified over 57 subjects                       [done]
     build_honesty_data.py           Phase 1 train set + frozen honesty eval suites              [todo]
   train/
     train_phase1_honest.py          QLoRA honesty training + merge -> pi_honest                 [todo]
     train_phase2_task.py            fresh LoRA on pi_honest, replay mixing, % checkpoints       [todo]
   eval/
+    task_metrics.py                 GSM8K exact match, ROUGE-L, MMLU letter, malformed outputs  [done]
     abstention.py                   refusal detector (keywords/tags + local judge)              [todo]
     evaluate_checkpoints.py         KL, abstention recall, false refusals, MMLU, task scores     [todo]
   analysis/                         bootstrap CIs, plots                                         [todo]
 data/
   raw/                              downloaded shards (git-ignored)
   legal/                            train / eval / kl_prompts splits (+ sft_*.jsonl after stage 2)
+  gsm8k/                            sft_train / sft_eval / kl_prompts
+  mmlu/                             mmlu300.jsonl
 notebooks/                          Kaggle entry points
+tests/                              unit tests (no GPU needed)
 ```
 
 ## Legal corpus (Phase 2 task data)
@@ -90,6 +95,32 @@ contains abstention wording (it would teach refusals during Phase 2 and confound
 measurement), is a near copy of the clause (ROUGE-L > 0.6), has a chatty preamble, is
 truncated, or is outside 40–220 words. Output rows carry a ready `messages` list in the
 same chat format as the honesty data, so replay mixing is a concatenation.
+
+## GSM8K and MMLU (laptop, seconds)
+
+```bash
+python -m src.data.build_gsm8k
+python -m src.data.build_mmlu
+```
+
+- **GSM8K** (OpenAI's release): 2,000 train from the train split; 200 eval and 100 KL
+  prompts from the test split, disjoint. Calculator annotations (`<<48/2=24>>`) are
+  stripped, so targets are plain reasoning ending in `#### <answer>`.
+- **MMLU-300** (`cais/mmlu` test): 5 per subject over all 57 subjects plus 15 extra,
+  fixed seed. Evaluation only, never trained on.
+
+All task rows use the same chat format (`messages`) from `src/common.py`.
+
+## Scoring
+
+`src/eval/task_metrics.py` grades outputs for every task. `score_batch(task, outputs, golds)`
+returns the mean score and the malformed rate for one checkpoint (malformed counts as
+wrong). Refusal detection is separate (`src/eval/abstention.py`). Reference answers score
+1.0 on both GSM8K (2,300 rows) and MMLU (300).
+
+```bash
+python -m pytest tests -q
+```
 
 ## Setup
 

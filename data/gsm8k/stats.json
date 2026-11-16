@@ -1,0 +1,13 @@
+{
+  "source": "https://raw.githubusercontent.com/openai/grade-school-math/master/grade_school_math/data/{train,test}.jsonl",
+  "available": {
+    "train": 7473,
+    "test": 1319
+  },
+  "splits": {
+    "sft_train": 2000,
+    "sft_eval": 200,
+    "kl_prompts": 100
+  },
+  "seed": 13
+}
