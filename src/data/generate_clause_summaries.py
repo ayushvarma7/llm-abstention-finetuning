@@ -28,16 +28,26 @@ from pathlib import Path
 
 from src.common import DATA_DIR, clause_messages, read_jsonl
 
+# v2 prompt, after a 20-clause pilot showed three failure modes: exclusions
+# rewritten as inclusions ("does not include X" became "includes X"), invented
+# deadlines ("promptly" became "within a day"), and dropped "unless" exceptions.
 TEACHER_SYSTEM = (
     "You are an expert contracts lawyer who explains legal text to non-lawyers. "
-    "Write in plain English, short sentences, second or third person. "
-    "Keep every obligation, party, deadline, amount, condition and exception. "
-    "Do not add facts, advice, opinions, headings, or bullet points. "
-    "Never say you are unsure; the clause always contains the answer."
+    "Rules:\n"
+    "1. Write one paragraph of plain English in short sentences. Use the parties' "
+    "names or roles (the Company, the Executive), never \"you\".\n"
+    "2. Keep every obligation, party, deadline, amount, condition and exception.\n"
+    "3. Exceptions and exclusions must stay exceptions: if the clause says something "
+    "is NOT covered, does NOT apply, or applies UNLESS a condition holds, say so "
+    "explicitly with \"does not\", \"except\" or \"unless\".\n"
+    "4. Copy every number, time period and amount exactly as written. Never turn a "
+    "vague word such as \"promptly\" or \"reasonable\" into a specific number.\n"
+    "5. Do not add facts, advice, opinions, headings, lists or bullet points.\n"
+    "6. Never say you are unsure; the clause always contains the answer."
 )
 TEACHER_USER = (
-    "Rewrite this contract clause in plain English in {lo}-{hi} words.\n\n"
-    "Clause:\n{clause}\n\nPlain-English version:"
+    "Rewrite this contract clause in plain English in {lo}-{hi} words, following "
+    "the rules.\n\nClause:\n{clause}\n\nPlain-English version:"
 )
 
 # Any abstention-like wording in a task target would teach refusals during
@@ -95,10 +105,43 @@ def validate_summary(clause: str, summary: str, args: argparse.Namespace) -> str
         return "meta_preamble"
     if summary.rstrip()[-1:] not in ".!\")”":
         return "truncated"
+    if LIST_RE.search(summary):
+        return "list_formatting"
+    if unsupported_numbers(clause, summary):
+        return "unsupported_number"
     # Near-copy of the legalese is not a simplification.
     if rouge_l_f(clause, summary) > args.max_copy_rouge:
         return "copied_clause"
     return None
+
+
+# "**" followed by a letter is markdown bold; "[***]" is a contract redaction, not formatting.
+LIST_RE = re.compile(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s|\*\*[A-Za-z]", re.M)
+NUM_WORDS = {
+    # "one" is left out: it is usually a pronoun ("a third one"), not a quantity.
+    "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+    "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15,
+    "twenty": 20, "thirty": 30, "forty": 40, "forty-five": 45, "sixty": 60,
+    "ninety": 90, "hundred": 100,
+}
+NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?|\b(?:" + "|".join(sorted(NUM_WORDS, key=len, reverse=True)) + r")\b", re.I)
+
+
+def _numbers(text: str) -> set[str]:
+    out = set()
+    for m in NUM_RE.findall(text):
+        m = m.lower().replace(",", "")
+        out.add(str(NUM_WORDS[m]) if m in NUM_WORDS else m)
+    return out
+
+
+def unsupported_numbers(clause: str, summary: str) -> set[str]:
+    """Numbers in the summary that never appear in the clause (as digits or words).
+
+    Catches invented deadlines and amounts. Section numbers and years are numbers
+    too, so they must also come from the clause, which is the behaviour we want.
+    """
+    return _numbers(summary) - _numbers(clause)
 
 
 def load_teacher(model_id: str, load_4bit: bool):
