@@ -34,8 +34,10 @@ from src.common import DATA_DIR, clause_messages, read_jsonl
 TEACHER_SYSTEM = (
     "You are an expert contracts lawyer who explains legal text to non-lawyers. "
     "Rules:\n"
-    "1. Write one paragraph of plain English in short sentences. Use the parties' "
-    "names or roles (the Company, the Executive), never \"you\".\n"
+    "1. Write one paragraph of plain English in short sentences. Refer to the "
+    "parties exactly as the clause does (for example, if it says \"the Indemnifying "
+    "Party\", say that). Never introduce a party name the clause does not use, and "
+    "never write \"you\".\n"
     "2. Keep every obligation, party, deadline, amount, condition and exception.\n"
     "3. Exceptions and exclusions must stay exceptions: if the clause says something "
     "is NOT covered, does NOT apply, or applies UNLESS a condition holds, say so "
@@ -109,6 +111,8 @@ def validate_summary(clause: str, summary: str, args: argparse.Namespace) -> str
         return "list_formatting"
     if unsupported_numbers(clause, summary):
         return "unsupported_number"
+    if unsupported_parties(clause, summary):
+        return "unsupported_party"
     # Near-copy of the legalese is not a simplification.
     if rouge_l_f(clause, summary) > args.max_copy_rouge:
         return "copied_clause"
@@ -133,6 +137,25 @@ def _numbers(text: str) -> set[str]:
         m = m.lower().replace(",", "")
         out.add(str(NUM_WORDS[m]) if m in NUM_WORDS else m)
     return out
+
+
+PARTY_ROLES = (
+    "Company", "Corporation", "Executive", "Employee", "Employer", "Purchaser", "Buyer",
+    "Seller", "Lender", "Borrower", "Agent", "Landlord", "Tenant", "Licensor", "Licensee",
+    "Consultant", "Contractor", "Grantee", "Participant", "Indemnitee", "Customer", "Supplier",
+)
+PARTY_RE = re.compile(r"\b(" + "|".join(PARTY_ROLES) + r")s?\b")
+
+
+def unsupported_parties(clause: str, summary: str) -> set[str]:
+    """Capitalised party roles in the summary that the clause never mentions.
+
+    A pilot summary renamed "the Indemnifying Party" to "the Company", copying an
+    example from the prompt. Case-sensitive on purpose: "the company" in lower case
+    is ordinary English, "the Company" is a defined party.
+    """
+    lower_clause = clause.lower()
+    return {m for m in PARTY_RE.findall(summary) if m.lower() not in lower_clause}
 
 
 def unsupported_numbers(clause: str, summary: str) -> set[str]:
