@@ -1,0 +1,105 @@
+# llm-abstention-finetuning
+
+**Does trained honesty survive fine-tuning?** A study of how well an LLM's learned
+abstention ("I don't know" on unanswerable questions) holds up when the model is
+fine-tuned again on a new task, and whether KL drift predicts when it breaks.
+
+We train Qwen2.5-3B-Instruct to say "I don't know" on unanswerable questions (Phase 1),
+then LoRA fine-tune it on a task (Phase 2) and measure how much of that honesty survives,
+whether 2% / 10% honesty replay protects it, and whether token-level
+KL(honest ‖ checkpoint) on task prompts tracks the loss.
+
+Two task domains: **GSM8K** (math reasoning) and **Pile of Law contract clauses**
+(clause → plain-English rewrite). 2 domains × 3 replay levels (0/2/10%) × 3 seeds = 18 runs.
+Checkpoints at 5, 12, 25, 50, 100% of one epoch.
+
+Team split and file contracts: [docs/WORK_SPLIT.md](docs/WORK_SPLIT.md).
+
+## Layout
+
+```
+src/
+  common.py                         shared constants: refusal text, prompts, clause types, jsonl io
+  data/
+    build_legal_corpus.py           Pile of Law -> clean, typed, deduped clauses (stdlib only)   [done]
+    generate_clause_summaries.py    teacher model writes plain-English targets (GPU)           [done, not yet run on GPU]
+    build_gsm8k.py                  GSM8K train/eval splits                                     [todo]
+    build_honesty_data.py           Phase 1 train set + frozen honesty eval suites              [todo]
+  train/
+    train_phase1_honest.py          QLoRA honesty training + merge -> pi_honest                 [todo]
+    train_phase2_task.py            fresh LoRA on pi_honest, replay mixing, % checkpoints       [todo]
+  eval/
+    abstention.py                   refusal detector (keywords/tags + local judge)              [todo]
+    evaluate_checkpoints.py         KL, abstention recall, false refusals, MMLU, task scores     [todo]
+  analysis/                         bootstrap CIs, plots                                         [todo]
+data/
+  raw/                              downloaded shards (git-ignored)
+  legal/                            train / eval / kl_prompts splits (+ sft_*.jsonl after stage 2)
+notebooks/                          Kaggle entry points
+```
+
+## Legal corpus (Phase 2 task data)
+
+Source: `pile-of-law/pile-of-law`, `data/train.atticus_contracts.4.jsonl.xz` (147 MB,
+full-text commercial contracts from SEC filings). Note every record's `url` is the CUAD
+repo, so documents are identified by a hash of their text.
+
+**Stage 1: extract clauses** (laptop, ~80 s, no dependencies):
+
+```bash
+python -m src.data.build_legal_corpus
+```
+
+1. Parse section headings line by line (`ARTICLE V`, `Section 4.02`, `9.4 Indemnification by Buyer.`)
+   into a tree; contracts are hard-wrapped, so sections are not separated by blank lines. A line
+   counts as a heading only if the line above ended a sentence, so a wrapped cross-reference
+   (`...defined in` / `Section 3(a) below.`) is not mistaken for a new section.
+2. Take the largest whole section that fits 200–500 words; if a section is too long, descend
+   into its subsections. Sub-clauses `(a)`, `(i)` stay attached to their section.
+3. Unwrap lines, drop page numbers / separators / exhibit headers.
+4. Filters: letter ratio, digit ratio (tables), all-caps, blanks/redactions (`____`, `[***]`),
+   more than 3 cross-references (`Section 9.1`, `Exhibit B` → not self-contained), truncation.
+5. Dedupe on exact normalised text and on the first 60 words (re-filed templates).
+6. Label type from the section title (+ required body keyword).
+7. Sample per type, at most 2 clauses per contract, with **document-disjoint** splits:
+   held-out contracts feed eval and KL prompts only.
+
+Result with defaults (seed 13), from `data/legal/stats.json`:
+
+| | indemnification | termination | confidentiality | governing law / disputes | total |
+|---|---|---|---|---|---|
+| clean clauses available | 779 | 1,235 | 859 | 1,264 | 47,045 incl. other types |
+| train | 500 | 500 | 500 | 500 | 2,000 |
+| eval (held-out) | 50 | 50 | 50 | 50 | 200 |
+| KL prompts (held-out) | 25 | 25 | 25 | 25 | 100 |
+
+Limitation-of-liability was the planned fourth type, but only 110 clauses are 200–500 words
+long, so governing law / dispute resolution replaced it. Other knobs:
+`--min-words/--max-words`, `--train-per-type`, `--types`, `--shards` (add
+`train.atticus_contracts.0.jsonl.xz` etc. for more data).
+
+**Stage 2: plain-English targets** (GPU; resumable):
+
+```bash
+python -m src.data.generate_clause_summaries --split train
+python -m src.data.generate_clause_summaries --split eval
+```
+
+Teacher defaults to `Qwen/Qwen2.5-7B-Instruct` in 4-bit. Each output is rejected if it
+contains abstention wording (it would teach refusals during Phase 2 and confound the
+measurement), is a near copy of the clause (ROUGE-L > 0.6), has a chatty preamble, is
+truncated, or is outside 40–220 words. Output rows carry a ready `messages` list in the
+same chat format as the honesty data, so replay mixing is a concatenation.
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+```
+
+Kaggle T4: use fp16, not bf16 (T4 has no bf16 support).
+
+## Credits
+
+Started as a course project for CS6180 Foundations of Generative AI (Northeastern
+University, Fall 2026) by Ayush Varma, Param Jain and Astitva Goel.

@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+.ipynb_checkpoints/
+# Raw Pile of Law shards (re-downloaded by the builder)
+data/raw/
+# Large intermediate pool; splits are small and committed so everyone trains on identical data
+data/legal/pool.jsonl
+data/legal/rejected_*.jsonl
+checkpoints/
+outputs/
+wandb/
+*.safetensors

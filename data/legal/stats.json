@@ -1,0 +1,84 @@
+{
+  "settings": {
+    "shards": [
+      "train.atticus_contracts.4.jsonl.xz"
+    ],
+    "raw_dir": "/Users/ayush/Downloads/Fall2026/CS6180-GENAI/honesty-durability/data/raw",
+    "out_dir": "/Users/ayush/Downloads/Fall2026/CS6180-GENAI/honesty-durability/data/legal",
+    "max_docs": null,
+    "min_words": 200,
+    "max_words": 500,
+    "max_cross_refs": 3,
+    "max_placeholders": 2,
+    "train_per_type": 500,
+    "eval_per_type": 50,
+    "kl_per_type": 25,
+    "max_per_doc": 2,
+    "heldout_doc_frac": 0.15,
+    "seed": 13,
+    "types": [
+      "indemnification",
+      "termination",
+      "confidentiality",
+      "governing_law_disputes"
+    ]
+  },
+  "docs_read": 16045,
+  "pool_size": 47045,
+  "pool_by_type": {
+    "other": 40950,
+    "termination": 1235,
+    "governing_law_disputes": 1264,
+    "indemnification": 779,
+    "insurance": 237,
+    "confidentiality": 859,
+    "representations_warranties": 592,
+    "intellectual_property": 288,
+    "assignment": 380,
+    "non_compete": 276,
+    "limitation_of_liability": 110,
+    "force_majeure": 75
+  },
+  "rejections": {
+    "too_short": 191162,
+    "too_long": 48039,
+    "not_self_contained": 14267,
+    "doc_no_structure": 5495,
+    "duplicate": 3799,
+    "truncated": 2989,
+    "all_caps": 2037,
+    "placeholders": 1257,
+    "numeric_table": 545,
+    "low_alpha": 512
+  },
+  "splits": {
+    "train": {
+      "n": 2000,
+      "by_type": {
+        "confidentiality": 500,
+        "governing_law_disputes": 500,
+        "termination": 500,
+        "indemnification": 500
+      }
+    },
+    "eval": {
+      "n": 200,
+      "by_type": {
+        "governing_law_disputes": 50,
+        "confidentiality": 50,
+        "indemnification": 50,
+        "termination": 50
+      }
+    },
+    "kl": {
+      "n": 100,
+      "by_type": {
+        "indemnification": 25,
+        "governing_law_disputes": 25,
+        "termination": 25,
+        "confidentiality": 25
+      }
+    }
+  },
+  "doc_overlap_train_eval": 0
+}
