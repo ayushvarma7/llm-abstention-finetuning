@@ -16,7 +16,8 @@ Kaggle account: `ayushvarma505` (Ayush). GPU: Tesla T4 x2, fp16, 4-bit (bitsandb
 | L2 | 2026-11-16 | `01_data_legal_summaries`, interactive pilot | `be83579` | Qwen2.5-14B-Instruct | 20 eval | ~2 min generation | All 4 earlier errors fixed; 19/20 faithful. One summary renamed parties using example names from the prompt |
 | L3 | 2026-11-16 | `01_data_legal_summaries`, Version 1 (Save & Run All) | `7813f1c` (tag `legal-summaries-v1`) | Qwen2.5-14B-Instruct | 200 eval + 2,000 train | 5.1 h (18,450 s) | Raw: eval 186 kept / 14 rejected; train 1,878 / 122 |
 | L4 | 2026-11-17 | laptop, `finalize_legal_sft` | tag `legal-data-v1` | n/a | 2,200 | seconds | Final: train 1,860, eval 184 (see below) |
-| L5 | pending | `01b_data_legal_kl_summaries`, Version 1 | | Qwen2.5-14B-Instruct | 100 KL prompts | ~20 min | |
+| L5 | 2026-11-17 | `01b_data_legal_kl_summaries`, Version 1 (Save & Run All); saved in `notebooks/kaggle/` | `1a609cb` (tag `legal-data-v1`) | Qwen2.5-14B-Instruct | 100 KL prompts | 20 min (1,214 s) | Raw: 97 kept / 3 rejected |
+| L6 | 2026-11-17 | laptop, `finalize_legal_sft --splits train eval kl_prompts` | (this commit) | n/a | 100 | seconds | Final KL prompts: 95 (2 signature pages dropped); train and eval files unchanged |
 
 ## Decisions and why
 
@@ -42,7 +43,19 @@ Kaggle account: `ayushvarma505` (Ayush). GPU: Tesla T4 x2, fp16, 4-bit (bitsandb
 | sft_train | 477 | 440 | 475 | 468 | 1,860 |
 | sft_eval | 47 | 44 | 46 | 47 | 184 |
 
+| sft_kl_prompts | 23 | 22 | 25 | 25 | 95 |
+
+KL prompts are never trained on or scored: each clause and its summary is the fixed text
+both the honest model and each checkpoint read when measuring KL drift.
+
 Details: `data/legal/sft_stats.json`. Raw teacher output: `data/legal/generated/`.
+
+## Notebook housekeeping
+
+- Cell 5 of notebooks 01 and 01b ends with `rm -f data/legal/sft_eval.jsonl ...`, left over
+  from clearing pilot output. Since `data/legal/sft_eval.jsonl` became the final eval file,
+  that line deletes it on the Kaggle machine (no effect on the repo). Remove it before
+  reusing either notebook.
 
 ## Phase 1 and Phase 2 runs
 

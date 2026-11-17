@@ -41,5 +41,23 @@
       "rejected->rejected:unsupported_number": 5,
       "rejected->rejected:unsupported_party": 2
     }
+  },
+  "kl_prompts": {
+    "source_clauses": 100,
+    "generated": 100,
+    "final": 95,
+    "final_by_type": {
+      "indemnification": 23,
+      "governing_law_disputes": 25,
+      "termination": 22,
+      "confidentiality": 25
+    },
+    "outcomes": {
+      "kept->dropped_signature_page": 2,
+      "kept->final": 95,
+      "rejected->rejected:list_formatting": 1,
+      "rejected->rejected:truncated": 1,
+      "rejected->rejected:unsupported_number": 1
+    }
   }
 }

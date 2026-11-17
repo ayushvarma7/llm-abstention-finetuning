@@ -109,12 +109,13 @@ Drops clauses whose text runs into the contract's signature page ("IN WITNESS
 WHEREOF", "By: Name: Title:"; 1.7% of clauses, mostly Governing Law, the last section
 before signatures), re-checks every summary with the current validators (recovering
 17 that an earlier, too strict number check rejected), and writes
-`data/legal/sft_{train,eval}.jsonl` plus `sft_stats.json`:
+`data/legal/sft_{train,eval,kl_prompts}.jsonl` plus `sft_stats.json`:
 
 | | indemnification | termination | confidentiality | governing law | total |
 |---|---|---|---|---|---|
 | sft_train | 477 | 440 | 475 | 468 | **1,860** |
 | sft_eval | 47 | 44 | 46 | 47 | **184** |
+| sft_kl_prompts | 23 | 22 | 25 | 25 | **95** |
 
 Rows carry a ready `messages` list in the same chat format as the other tasks, so
 replay mixing is a concatenation.
