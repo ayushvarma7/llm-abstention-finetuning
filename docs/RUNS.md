@@ -1,0 +1,50 @@
+# Run log
+
+Every GPU run that produced data or results, in order. Each row points to the
+Kaggle notebook version that ran it (code, logs and outputs are kept there) and
+the repo commit it cloned. Completed notebooks are also saved, with outputs, in
+`notebooks/kaggle/`. Interactive pilots are listed for the decisions they drove,
+but only saved versions ("Save & Run All") produce data we keep.
+
+Kaggle account: `ayushvarma505` (Ayush). GPU: Tesla T4 x2, fp16, 4-bit (bitsandbytes NF4).
+
+## Legal task data (Role A, Ayush)
+
+| # | Date | Notebook (Kaggle) | Commit | Teacher | Clauses | GPU time | Result |
+|---|---|---|---|---|---|---|---|
+| L1 | 2026-11-16 | `01_data_legal_summaries`, interactive pilot | `e500af9` | Qwen2.5-7B-Instruct | 20 eval | ~1 min generation | 20/20 passed the checks, but 3 of 5 hand-checked had meaning errors (exclusion read as inclusion, invented deadline, dropped "unless") |
+| L2 | 2026-11-16 | `01_data_legal_summaries`, interactive pilot | `be83579` | Qwen2.5-14B-Instruct | 20 eval | ~2 min generation | All 4 earlier errors fixed; 19/20 faithful. One summary renamed parties using example names from the prompt |
+| L3 | 2026-11-16 | `01_data_legal_summaries`, Version 1 (Save & Run All) | `7813f1c` (tag `legal-summaries-v1`) | Qwen2.5-14B-Instruct | 200 eval + 2,000 train | 5.1 h (18,450 s) | Raw: eval 186 kept / 14 rejected; train 1,878 / 122 |
+| L4 | 2026-11-17 | laptop, `finalize_legal_sft` | tag `legal-data-v1` | n/a | 2,200 | seconds | Final: train 1,860, eval 184 (see below) |
+| L5 | pending | `01b_data_legal_kl_summaries`, Version 1 | | Qwen2.5-14B-Instruct | 100 KL prompts | ~20 min | |
+
+## Decisions and why
+
+- **Teacher 7B to 14B (after L1).** The 7B teacher passed every automatic check but
+  changed meaning in 3 of 5 risky clauses we read by hand. A 14B teacher in 4-bit
+  still fits a T4 and fixed all of them in L2.
+- **Prompt v2 (after L1).** Exceptions and exclusions must stay explicit; numbers
+  copied exactly; vague words ("promptly") never made specific; one paragraph, no lists.
+- **Party-name rule and check (after L2).** The prompt's example names ("the Company,
+  the Executive") were copied into a clause that only said "Indemnifying Party".
+  Example removed; summaries naming a party role the clause never uses are rejected.
+- **Number check made smarter (after L3).** It flagged "$2,500" against "$2,500.00",
+  "50" against "fifty", "$50 million" against "$50,000,000". Fixed; 17 rejected
+  summaries recovered. Real inventions ("promptly" to "within 2 days") still rejected.
+- **Signature pages dropped (after L3).** A spot check found clauses (1.7%, mostly
+  Governing Law) that run into the contract's signature page. Stage 1 was not
+  rebuilt, because that reshuffles every split; `finalize_legal_sft` drops them.
+
+## Final legal data (L4)
+
+| | indemnification | termination | confidentiality | governing law | total |
+|---|---|---|---|---|---|
+| sft_train | 477 | 440 | 475 | 468 | 1,860 |
+| sft_eval | 47 | 44 | 46 | 47 | 184 |
+
+Details: `data/legal/sft_stats.json`. Raw teacher output: `data/legal/generated/`.
+
+## Phase 1 and Phase 2 runs
+
+Added by whoever runs them: one row per saved notebook version, named by run ID
+(for example `legal_r02_s1`), with the commit, GPU time and where its telemetry is.

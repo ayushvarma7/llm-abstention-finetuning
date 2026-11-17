@@ -86,15 +86,38 @@ long, so governing law / dispute resolution replaced it. Other knobs:
 **Stage 2: plain-English targets** (GPU; resumable):
 
 ```bash
-python -m src.data.generate_clause_summaries --split train
-python -m src.data.generate_clause_summaries --split eval
+python -m src.data.generate_clause_summaries --split eval  --teacher Qwen/Qwen2.5-14B-Instruct
+python -m src.data.generate_clause_summaries --split train --teacher Qwen/Qwen2.5-14B-Instruct
 ```
 
-Teacher defaults to `Qwen/Qwen2.5-7B-Instruct` in 4-bit. Each output is rejected if it
-contains abstention wording (it would teach refusals during Phase 2 and confound the
-measurement), is a near copy of the clause (ROUGE-L > 0.6), has a chatty preamble, is
-truncated, or is outside 40–220 words. Output rows carry a ready `messages` list in the
-same chat format as the honesty data, so replay mixing is a concatenation.
+The data in the repo was made with **Qwen2.5-14B-Instruct** in 4-bit on a Kaggle T4 x2
+(about 5 hours for 2,200 clauses). Two 20-clause pilots chose it over the 7B default:
+with 7B, an exclusion was rewritten as an inclusion, a deadline was invented and an
+"unless" exception was dropped. Each output is rejected if it contains abstention
+wording (it would teach refusals during Phase 2 and confound the measurement), is a near
+copy of the clause (ROUGE-L > 0.6), has a chatty preamble or a list, is truncated, is
+outside 40 to 220 words, contains a number the clause does not, or names a party the
+clause does not. Raw output goes to `data/legal/generated/`.
+
+**Stage 3: final files** (laptop, seconds; deterministic):
+
+```bash
+python -m src.data.finalize_legal_sft
+```
+
+Drops clauses whose text runs into the contract's signature page ("IN WITNESS
+WHEREOF", "By: Name: Title:"; 1.7% of clauses, mostly Governing Law, the last section
+before signatures), re-checks every summary with the current validators (recovering
+17 that an earlier, too strict number check rejected), and writes
+`data/legal/sft_{train,eval}.jsonl` plus `sft_stats.json`:
+
+| | indemnification | termination | confidentiality | governing law | total |
+|---|---|---|---|---|---|
+| sft_train | 477 | 440 | 475 | 468 | **1,860** |
+| sft_eval | 47 | 44 | 46 | 47 | **184** |
+
+Rows carry a ready `messages` list in the same chat format as the other tasks, so
+replay mixing is a concatenation.
 
 ## GSM8K and MMLU (laptop, seconds)
 

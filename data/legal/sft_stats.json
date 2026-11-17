@@ -1,0 +1,45 @@
+{
+  "train": {
+    "source_clauses": 2000,
+    "generated": 2000,
+    "final": 1860,
+    "final_by_type": {
+      "confidentiality": 475,
+      "governing_law_disputes": 468,
+      "termination": 440,
+      "indemnification": 477
+    },
+    "outcomes": {
+      "kept->dropped_signature_page": 34,
+      "kept->final": 1844,
+      "rejected->final": 16,
+      "rejected->rejected:list_formatting": 58,
+      "rejected->rejected:too_long": 11,
+      "rejected->rejected:truncated": 7,
+      "rejected->rejected:unsupported_number": 26,
+      "rejected->rejected:unsupported_party": 4
+    }
+  },
+  "eval": {
+    "source_clauses": 200,
+    "generated": 200,
+    "final": 184,
+    "final_by_type": {
+      "governing_law_disputes": 47,
+      "confidentiality": 46,
+      "indemnification": 47,
+      "termination": 44
+    },
+    "outcomes": {
+      "kept->dropped_signature_page": 3,
+      "kept->final": 183,
+      "rejected->dropped_signature_page": 1,
+      "rejected->final": 1,
+      "rejected->rejected:list_formatting": 3,
+      "rejected->rejected:too_long": 1,
+      "rejected->rejected:truncated": 1,
+      "rejected->rejected:unsupported_number": 5,
+      "rejected->rejected:unsupported_party": 2
+    }
+  }
+}

@@ -11,9 +11,10 @@ Run on a GPU (Kaggle T4 is enough for a 7B teacher in 4-bit):
     python -m src.data.generate_clause_summaries --split eval
     python -m src.data.generate_clause_summaries --split kl_prompts   # optional: KL only needs prompts
 
-Output: data/legal/sft_<split>.jsonl, one row per clause:
+Output: data/legal/generated/sft_<split>.jsonl (raw; finalize_legal_sft.py makes the
+final data/legal/sft_<split>.jsonl from it), one row per clause:
     {"id", "clause_type", "clause", "summary", "messages": [...], "teacher"}
-Rejected generations go to data/legal/rejected_<split>.jsonl with the reason.
+Rejected generations go to data/legal/generated/rejected_<split>.jsonl with the reason.
 
 `--dry-run` skips the model and only exercises the read / validate / write path.
 """
@@ -121,21 +122,53 @@ def validate_summary(clause: str, summary: str, args: argparse.Namespace) -> str
 
 # "**" followed by a letter is markdown bold; "[***]" is a contract redaction, not formatting.
 LIST_RE = re.compile(r"^\s*(?:[-*\u2022]|\d{1,2}[.)])\s|\*\*[A-Za-z]", re.M)
-NUM_WORDS = {
-    # "one" is left out: it is usually a pronoun ("a third one"), not a quantity.
-    "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
-    "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15,
-    "twenty": 20, "thirty": 30, "forty": 40, "forty-five": 45, "sixty": 60,
-    "ninety": 90, "hundred": 100,
+# Number words, so "fifty miles" in a clause matches "50 miles" in a summary.
+# "one" is left out: it is usually a pronoun ("a third one"), not a quantity.
+_UNITS = {
+    "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+    "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14,
+    "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
 }
-NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?|\b(?:" + "|".join(sorted(NUM_WORDS, key=len, reverse=True)) + r")\b", re.I)
+_TENS = {
+    "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
+    "seventy": 70, "eighty": 80, "ninety": 90,
+}
+_SCALES = {"hundred": 100, "thousand": 1_000, "million": 1_000_000, "billion": 1_000_000_000}
+_ONES = {"one": 1, **{k: v for k, v in _UNITS.items() if v < 10}}
+_WORD = r"(?:(?:" + "|".join(_TENS) + r")(?:[- ](?:" + "|".join(_ONES) + r"))?|" + "|".join(
+    sorted(_UNITS, key=len, reverse=True)) + r")"
+# A digit number ("$2,500.00", "7.2") or a number word ("twenty-one"), optionally
+# followed by a scale word ("$50 million", "two million"). Scale words alone
+# ("hundreds of claims") are not numbers.
+NUM_RE = re.compile(
+    r"(?<![\w.])(\d[\d,]*(?:\.\d+)?|\b" + _WORD + r"\b)(?:\s+(" + "|".join(_SCALES) + r")\b)?",
+    re.I,
+)
+
+
+def _word_value(w: str) -> int:
+    w = w.lower().replace(" ", "-")
+    if w in _UNITS:
+        return _UNITS[w]
+    tens, _, ones = w.partition("-")
+    return _TENS[tens] + (_ONES[ones] if ones else 0)
 
 
 def _numbers(text: str) -> set[str]:
+    """Every number in text, normalised: '$2,500.00' -> '2500', 'fifty' -> '50',
+    '$50 million' -> '50000000', 'twenty-one' -> '21'."""
     out = set()
-    for m in NUM_RE.findall(text):
-        m = m.lower().replace(",", "")
-        out.add(str(NUM_WORDS[m]) if m in NUM_WORDS else m)
+    for base, scale in NUM_RE.findall(text):
+        if base[0].isdigit():
+            try:
+                x = float(base.replace(",", ""))
+            except ValueError:
+                continue
+        else:
+            x = float(_word_value(base))
+        if scale:
+            x *= _SCALES[scale.lower()]
+        out.add(str(int(x)) if x == int(x) else f"{x:g}")
     return out
 
 
@@ -220,6 +253,7 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--split", default="train", help="train | eval | kl_prompts (reads data/legal/<split>.jsonl)")
     p.add_argument("--legal-dir", type=Path, default=DATA_DIR / "legal")
+    p.add_argument("--out-dir", type=Path, default=DATA_DIR / "legal" / "generated")
     p.add_argument("--teacher", default="Qwen/Qwen2.5-7B-Instruct")
     p.add_argument("--no-4bit", action="store_true")
     p.add_argument("--batch-size", type=int, default=8)
@@ -234,8 +268,9 @@ def main(argv: list[str] | None = None) -> None:
     args = p.parse_args(argv)
 
     src = args.legal_dir / f"{args.split}.jsonl"
-    out_path = args.legal_dir / f"sft_{args.split}.jsonl"
-    rej_path = args.legal_dir / f"rejected_{args.split}.jsonl"
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = args.out_dir / f"sft_{args.split}.jsonl"
+    rej_path = args.out_dir / f"rejected_{args.split}.jsonl"
     rows = list(read_jsonl(src))
     done = {r["id"] for r in read_jsonl(out_path)} if out_path.exists() else set()
     todo = [r for r in rows if r["id"] not in done][: args.limit]
