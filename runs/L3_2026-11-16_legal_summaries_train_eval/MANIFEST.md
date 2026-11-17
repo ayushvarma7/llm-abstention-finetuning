@@ -4,7 +4,7 @@ One Kaggle "Save & Run All" run. Its row in the run log is **L3** in `docs/RUNS.
 
 | | |
 |---|---|
-| Kaggle notebook | `01_data_legal_summaries`, Version 1 (Save & Run All). Notebook file not yet saved in `notebooks/kaggle/`. |
+| Kaggle notebook | `01_data_legal_summaries`, Version 1 (Save & Run All); saved with outputs as `notebooks/kaggle/01_data_legal_summaries.ipynb`. |
 | Repo code it cloned | `7813f1c` (tag `legal-summaries-v1`) |
 | Teacher model | `Qwen/Qwen2.5-14B-Instruct` at revision `cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8` |
 | Hardware and time | Tesla T4 x2, 5.1 h (18,450 s) |
