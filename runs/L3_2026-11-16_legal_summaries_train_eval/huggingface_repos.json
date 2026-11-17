@@ -1,0 +1,26 @@
+{
+  "repos": [
+    {
+      "repoId": "Qwen/Qwen2.5-14B-Instruct",
+      "repoType": "model",
+      "commitHash": "cf98f3b3bbb457ad9e2bb7baf9a0125b6b88caa8",
+      "filePaths": [
+        "model-00001-of-00008.safetensors",
+        "generation_config.json",
+        "tokenizer.json",
+        "model.safetensors.index.json",
+        "merges.txt",
+        "model-00004-of-00008.safetensors",
+        "model-00002-of-00008.safetensors",
+        "vocab.json",
+        "model-00006-of-00008.safetensors",
+        "model-00008-of-00008.safetensors",
+        "model-00005-of-00008.safetensors",
+        "model-00007-of-00008.safetensors",
+        "tokenizer_config.json",
+        "model-00003-of-00008.safetensors",
+        "config.json"
+      ]
+    }
+  ]
+}

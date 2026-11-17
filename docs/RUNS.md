@@ -8,6 +8,18 @@ but only saved versions ("Save & Run All") produce data we keep.
 
 Kaggle account: `ayushvarma505` (Ayush). GPU: Tesla T4 x2, fp16, 4-bit (bitsandbytes NF4).
 
+Each saved Kaggle run also has a folder in `runs/`, named `<log id>_<date>_<what it made>`,
+with a `MANIFEST.md` (notebook version, commit, model revision, output fingerprints) and the
+model download record. The full Kaggle output folder sits next to it on the owner's machine
+(`kaggle_output/`, not in git).
+
+| Log id | Folder |
+|---|---|
+| L3 | [`runs/L3_2026-11-16_legal_summaries_train_eval/`](../runs/L3_2026-11-16_legal_summaries_train_eval/MANIFEST.md) |
+| L5 | [`runs/L5_2026-11-17_legal_summaries_kl_prompts/`](../runs/L5_2026-11-17_legal_summaries_kl_prompts/MANIFEST.md) |
+
+Teacher model for L3 and L5: `Qwen/Qwen2.5-14B-Instruct` at Hugging Face revision `cf98f3b3bbb4`.
+
 ## Legal task data (Role A, Ayush)
 
 | # | Date | Notebook (Kaggle) | Commit | Teacher | Clauses | GPU time | Result |
