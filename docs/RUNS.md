@@ -73,3 +73,12 @@ Details: `data/legal/sft_stats.json`. Raw teacher output: `data/legal/generated/
 
 Added by whoever runs them: one row per saved notebook version, named by run ID
 (for example `legal_r02_s1`), with the commit, GPU time and where its telemetry is.
+
+## Claude-written legal targets (Role A, Ayush)
+
+| # | Date | Where | Writer | Clauses | Result |
+|---|---|---|---|---|---|
+| L7 | 2026-11-17 to 2026-11-22 | Claude Code (no GPU), `claude_rewrites/` | Claude Opus 5.5 and Sonnet 5.5 | 2,260 (196 eval, 98 KL, 1,966 train) | All pass the stage 2 validators. Independent Claude judge over 2,240 rows: 2,170 Faithful, 55 Minor, 15 Error, Errors fixed |
+| L8 | 2026-11-22 | laptop, `finalize_legal_sft --teacher-dir claude_rewrites --splits train eval kl_prompts` | n/a | 2,260 | Final files replace the Qwen ones: sft_train 1,966, sft_eval 196, sft_kl_prompts 98. The Qwen files stay in git history and in `data/legal/generated/` |
+
+Why: the 100-row hand check of the Qwen targets found 38% meaning errors (see `data/legal/review/`).

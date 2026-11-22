@@ -22,7 +22,10 @@ src/
   common.py                         shared constants: refusal text, prompts, clause types, jsonl io
   data/
     build_legal_corpus.py           Pile of Law -> clean, typed, deduped clauses (stdlib only)   [done]
-    generate_clause_summaries.py    teacher model writes plain-English targets (GPU)           [done, not yet run on GPU]
+    generate_clause_summaries.py    Qwen teacher writes plain-English targets (GPU)            [done, superseded]
+    claude_rewrites.py              batches for Claude-written targets: plan/show/check/add     [done]
+    finalize_legal_sft.py           final sft_*.jsonl from Qwen output or Claude batches        [done]
+    make_summary_review.py          100-row hand-check workbook + scoring                       [done]
     build_gsm8k.py                  GSM8K train / eval / KL splits                              [done]
     build_mmlu.py                   MMLU-300, stratified over 57 subjects                       [done]
     build_honesty_data.py           Phase 1 train set + frozen honesty eval suites              [todo]
@@ -31,6 +34,7 @@ src/
     train_phase2_task.py            fresh LoRA on pi_honest, replay mixing, % checkpoints       [todo]
   eval/
     task_metrics.py                 GSM8K exact match, ROUGE-L, MMLU letter, malformed outputs  [done]
+    task_baselines.py               base-model (or any model) task scores, GPU                  [done]
     abstention.py                   refusal detector (keywords/tags + local judge)              [todo]
     evaluate_checkpoints.py         KL, abstention recall, false refusals, MMLU, task scores     [todo]
   analysis/                         bootstrap CIs, plots                                         [todo]
@@ -99,6 +103,19 @@ copy of the clause (ROUGE-L > 0.6), has a chatty preamble or a list, is truncate
 outside 40 to 220 words, contains a number the clause does not, or names a party the
 clause does not. Raw output goes to `data/legal/generated/`.
 
+**Stage 2b: Claude-written targets (current data).** A 100-row review of the Qwen
+targets (`data/legal/review/`) found 38% meaning errors: consent reversed, "unless"
+flipped, exceptions dropped. Claude (inside Claude Code, no API) rewrote every clause
+instead, in batches of 40, with the same validators plus no dashes / no "you". The rules,
+batch files and judge verdicts are in [`claude_rewrites/`](claude_rewrites/README.md);
+`src/data/claude_rewrites.py` does the bookkeeping. Source clauses are the stage 1
+splits minus signature pages, so no clause is lost to a failed generation.
+
+```bash
+python -m src.data.claude_rewrites status
+python -m src.data.finalize_legal_sft --teacher-dir claude_rewrites --splits train eval kl_prompts
+```
+
 **Stage 3: final files** (laptop, seconds; deterministic):
 
 ```bash
@@ -144,6 +161,13 @@ wrong). Refusal detection is separate (`src/eval/abstention.py`). Reference answ
 
 ```bash
 python -m pytest tests -q
+```
+
+Base-model task baselines (GPU, about 1 h on a T4; notebook `notebooks/kaggle/02_task_baselines.ipynb`):
+
+```bash
+python -m src.eval.task_baselines                       # base model, legal + gsm8k + mmlu
+python -m src.eval.task_baselines --dry-run             # laptop check: outputs = golds, all scores 1.0
 ```
 
 ## Setup

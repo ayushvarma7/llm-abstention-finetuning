@@ -1,0 +1,21 @@
+#,ID,Verdict,Error type,Note
+1,ee907a17771a,Faithful,,
+2,baa2e97e96a6,Faithful,,
+3,9361b18af068,Minor issue,Meaning changed,"Clause (b) covers an order to disclose ""whether in a legal or regulatory proceeding or otherwise"" and requires notice ""of such request or order""; summary narrows this to ""a legal, regulatory or other proceeding"". The (c) acknowledgments (independent economic value, reasonable secrecy efforts) are compressed loosely."
+4,4eee37e2dca5,Minor issue,Meaning changed,"Purchaser carve-out says ""bringing suit or taking other legal action""; summary says only ""suing"". Jurisdiction scope ""any transaction contemplated hereby or discussed herein"" is shortened to ""its transactions"". Not misleading."
+5,c7073f54bc1b,Faithful,,
+6,0bbb060522f1,Minor issue,Other,"""no representations of fact or opinion have been made ... to induce this waiver of trial by jury or in any way to modify or nullify its effect"" is shortened to ""nobody made statements to persuade it"", dropping the modify/nullify part; representation by counsel ""in the signing of this Agreement and the other Transaction Documents"" is summarised loosely."
+7,a6092c414233,Faithful,,
+8,dcca527e9142,Minor issue,Other,"Notice address change must be ""in a written notice delivered to Administrative Agent at such office as Administrative Agent may designate""; summary drops the designated-office detail."
+9,b0e4804989c2,Minor issue,Meaning changed,"Second limb is information ""developed by or for the Company ... of which Manager gained knowledge by reason of his employment""; summary says he ""learned through his employment after it was developed"", adding a timing element not in the clause."
+10,f2b3995d436b,Faithful,,
+11,42cc5a0bda01,Faithful,,
+12,eb3db98d4cf5,Minor issue,Other,"For the Buyer and USANA indemnity (7.3), the clause includes ""whether or not involving a third party claim, including reasonable attorneys' fees""; summary says only ""all Damages"" for that side. Seller side keeps both."
+13,6069d4781993,Faithful,,
+14,d8170210fb41,Faithful,,
+15,6d0b1ca884f6,Faithful,,
+16,9941a592c494,Faithful,,
+17,eb06c5447389,Faithful,,
+18,b0cda4349ae2,Faithful,,
+19,090f552ff55c,Faithful,,
+20,6c5f8f1b7c9c,Faithful,,

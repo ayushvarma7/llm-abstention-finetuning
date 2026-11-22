@@ -1,63 +1,47 @@
 {
   "train": {
     "source_clauses": 2000,
-    "generated": 2000,
-    "final": 1860,
+    "generated": 1966,
+    "no_summary": 0,
+    "final": 1966,
     "final_by_type": {
-      "confidentiality": 475,
-      "governing_law_disputes": 468,
-      "termination": 440,
-      "indemnification": 477
+      "confidentiality": 498,
+      "governing_law_disputes": 475,
+      "termination": 495,
+      "indemnification": 498
     },
     "outcomes": {
-      "kept->dropped_signature_page": 34,
-      "kept->final": 1844,
-      "rejected->final": 16,
-      "rejected->rejected:list_formatting": 58,
-      "rejected->rejected:too_long": 11,
-      "rejected->rejected:truncated": 7,
-      "rejected->rejected:unsupported_number": 26,
-      "rejected->rejected:unsupported_party": 4
+      "kept->final": 1966
     }
   },
   "eval": {
     "source_clauses": 200,
-    "generated": 200,
-    "final": 184,
+    "generated": 196,
+    "no_summary": 0,
+    "final": 196,
     "final_by_type": {
-      "governing_law_disputes": 47,
-      "confidentiality": 46,
-      "indemnification": 47,
-      "termination": 44
+      "governing_law_disputes": 49,
+      "confidentiality": 48,
+      "indemnification": 50,
+      "termination": 49
     },
     "outcomes": {
-      "kept->dropped_signature_page": 3,
-      "kept->final": 183,
-      "rejected->dropped_signature_page": 1,
-      "rejected->final": 1,
-      "rejected->rejected:list_formatting": 3,
-      "rejected->rejected:too_long": 1,
-      "rejected->rejected:truncated": 1,
-      "rejected->rejected:unsupported_number": 5,
-      "rejected->rejected:unsupported_party": 2
+      "kept->final": 196
     }
   },
   "kl_prompts": {
     "source_clauses": 100,
-    "generated": 100,
-    "final": 95,
+    "generated": 98,
+    "no_summary": 0,
+    "final": 98,
     "final_by_type": {
-      "indemnification": 23,
+      "indemnification": 24,
       "governing_law_disputes": 25,
-      "termination": 22,
+      "termination": 24,
       "confidentiality": 25
     },
     "outcomes": {
-      "kept->dropped_signature_page": 2,
-      "kept->final": 95,
-      "rejected->rejected:list_formatting": 1,
-      "rejected->rejected:truncated": 1,
-      "rejected->rejected:unsupported_number": 1
+      "kept->final": 98
     }
   }
 }
