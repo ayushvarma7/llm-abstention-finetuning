@@ -1,0 +1,3 @@
+{"model":"Qwen/Qwen2.5-3B-Instruct","commit":"b5b04fd","hardware":"Kaggle T4 x2","decoding":"greedy",
+"base_fp16":{"legal_rouge_l":0.25722,"gsm8k_exact_match":0.855,"mmlu_accuracy":0.65667,"n":{"legal":196,"gsm8k":200,"mmlu":300}},
+"base_4bit":{"legal_rouge_l":0.22510,"gsm8k_exact_match":0.835,"mmlu_accuracy":0.63333,"n":{"legal":196,"gsm8k":200,"mmlu":300}}}
