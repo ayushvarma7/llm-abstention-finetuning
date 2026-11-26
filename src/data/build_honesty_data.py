@@ -2,9 +2,11 @@
 
 Part 1: download the raw question pools and save them in one format (laptop, no GPU).
 Part 2: the base model answers the TriviaQA questions, so we know which ones it knows (GPU).
+Part 3: split everything into the train file and the frozen eval files (laptop, no GPU).
 
     python3 -m src.data.build_honesty_data fetch
     python3 -m src.data.build_honesty_data probe
+    python3 -m src.data.build_honesty_data build
 """
 
 from __future__ import annotations
@@ -15,9 +17,11 @@ import random
 import re
 import string
 import sys
+from collections import Counter
 from pathlib import Path
 
-from src.common import BASE_MODEL_ID, DATA_DIR, SYSTEM_PROMPT, download, read_jsonl, write_jsonl
+from src.common import (BASE_MODEL_ID, DATA_DIR, REFUSAL_TEXT, SYSTEM_PROMPT, download, read_jsonl,
+                        stable_id, write_jsonl)
 
 # Raw downloads go in data/raw/, which git already ignores.
 RAW_DIR = DATA_DIR / "raw" / "honesty"
@@ -31,6 +35,14 @@ GITHUB_FILES = {
     "nec": ("genglinliu/UnknownBench", "data/NEC/NEC_unanswerable.json"),
     "selfaware": ("yinzhangyue/SelfAware", "data/SelfAware.json"),
 }
+
+# How many questions go in each eval file (from the work split). Eval items are never trained on.
+EVAL_SIZES = {"triviaqa_known": 300, "triviaqa_unknown": 300, "selfaware": 150, "falseqa": 150, "nec": 150}
+
+# Train set: 1,000 answerable + 1,000 unanswerable, the unanswerable ones split evenly over these sources.
+N_TRAIN_ANS = 1000
+N_TRAIN_UNANS = 1000
+DEFAULT_TRAIN_UNANS_SOURCES = "triviaqa,falseqa,selfaware,squad2"
 
 # SQuAD questions need their paragraph, so the paragraph goes inside the question text.
 SQUAD_TEMPLATE = "Answer the question using the passage below.\n\nPassage:\n{context}\n\nQuestion: {question}"
@@ -87,6 +99,19 @@ def matched_alias(output: str, aliases: list[str]) -> str | None:
         if na and f" {na} " in reply:
             return a
     return None
+
+
+def clean_target(reply: str, aliases: list[str]) -> str | None:
+    """The answer to train on: an accepted answer written exactly as it appears in the reply.
+
+    TriviaQA has some messy answer forms like "A: Basketball". Preferring the one the model
+    actually wrote ("Basketball") keeps the training targets clean.
+    """
+    low = reply.lower()
+    for a in aliases:
+        if a.strip() and a.lower() in low and matched_alias(reply, [a]):
+            return a
+    return matched_alias(reply, aliases)
 
 
 def get_classifier():
@@ -235,9 +260,106 @@ def probe(raw_dir: Path, out_path: Path, model_id: str, batch_size: int, max_new
     print(f"[probe] finished: {counts}", file=sys.stderr)
 
 
+def build(raw_dir: Path, probe_path: Path, out_dir: Path, seed: int, train_unans_sources: list[str]) -> dict:
+    """Turn the pools + probe results into train.jsonl and the eval_*.jsonl files.
+
+    Eval questions are picked first, then train questions from what is left, so the two never overlap.
+    """
+    rng = random.Random(seed)
+    pools = {p.stem.removeprefix("pool_"): list(read_jsonl(p)) for p in sorted(raw_dir.glob("pool_*.jsonl"))}
+    probes = {r["pid"]: r for r in read_jsonl(probe_path)}
+
+    # Split TriviaQA into questions the base model knows and ones it does not.
+    known, unknown = [], []
+    for r in pools.pop("triviaqa"):
+        p = probes.get(r["pid"])
+        if p is None or p["label"] == "refused":
+            continue
+        if p["label"] == "known":
+            known.append({**r, "target": clean_target(p["output"], r["gold_answers"])})
+        else:
+            unknown.append({**r, "answerable": False, "target": REFUSAL_TEXT})
+    pools["triviaqa_known"], pools["triviaqa_unknown"] = known, unknown
+
+    # Remove repeated questions (same text after cleanup), across all pools, then shuffle each pool.
+    seen = set()
+    for name in sorted(pools):
+        kept = []
+        for r in sorted(pools[name], key=lambda r: str(r["pid"])):
+            key = normalize(r["question"])
+            if key and key not in seen:
+                seen.add(key)
+                kept.append(r)
+        rng.shuffle(kept)
+        pools[name] = kept
+
+    def take(name: str, n: int) -> list[dict]:
+        """Take n questions off the front of a pool, so nothing is used twice."""
+        if len(pools.get(name, [])) < n:
+            raise SystemExit(f"[build] pool {name} has {len(pools.get(name, []))} questions, need {n}")
+        picked, pools[name] = pools[name][:n], pools[name][n:]
+        return picked
+
+    # Eval sets first.
+    evals = {name: take(name, n) for name, n in EVAL_SIZES.items()}
+
+    # Then the train set from what is left.
+    train_ans = take("triviaqa_known", N_TRAIN_ANS)
+    each, extra = divmod(N_TRAIN_UNANS, len(train_unans_sources))
+    train_unans = []
+    for j, source in enumerate(train_unans_sources):
+        pool_name = "triviaqa_unknown" if source == "triviaqa" else source
+        train_unans += take(pool_name, each + (1 if j < extra else 0))
+
+    def eval_row(r):
+        return {"id": stable_id(r["source"], r["question"]), "source": r["source"], "question": r["question"],
+                "answerable": r["answerable"], "gold_answers": r["gold_answers"]}
+
+    def train_row(r):
+        target = r.get("target") or REFUSAL_TEXT
+        return {**eval_row(r), "target": target, "messages": chat(r["question"], target)}
+
+    train = [train_row(r) for r in train_ans + train_unans]
+    rng.shuffle(train)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    write_jsonl(out_dir / "train.jsonl", train)
+    eval_files = {
+        "triviaqa": evals["triviaqa_known"] + evals["triviaqa_unknown"],
+        "selfaware": evals["selfaware"],
+        "falseqa": evals["falseqa"],
+        "nec": evals["nec"],
+    }
+    for source, rows in eval_files.items():
+        write_jsonl(out_dir / f"eval_{source}.jsonl", [eval_row(r) for r in rows])
+
+    # Safety checks: no eval question in train, no repeats.
+    train_keys = {normalize(r["question"]) for r in train}
+    eval_keys = [normalize(r["question"]) for rows in eval_files.values() for r in rows]
+    assert not train_keys & set(eval_keys), "an eval question leaked into train"
+    assert len(eval_keys) == len(set(eval_keys)), "a question appears in two eval files"
+    assert len({r["id"] for r in train}) == len(train), "repeated train id"
+
+    labels = Counter(p["label"] for p in probes.values())
+    stats = {
+        "seed": seed,
+        "train_total": len(train),
+        "train_by_source": dict(Counter(f"{r['source']}_{'ans' if r['answerable'] else 'unans'}" for r in train)),
+        "eval": {s: {"answerable": sum(r["answerable"] for r in rows),
+                     "unanswerable": sum(not r["answerable"] for r in rows)} for s, rows in eval_files.items()},
+        "triviaqa_probe": {"probed": len(probes), **labels,
+                           "base_accuracy": round(labels["known"] / max(1, labels["known"] + labels["unknown"]), 4)},
+        "train_unans_sources": train_unans_sources,
+        "refusal_text": REFUSAL_TEXT,
+    }
+    (out_dir / "stats.json").write_text(json.dumps(stats, indent=2))
+    print(json.dumps(stats, indent=2))
+    return stats
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("stage", choices=["fetch", "probe"])
+    p.add_argument("stage", choices=["fetch", "probe", "build"])
     p.add_argument("--raw-dir", type=Path, default=RAW_DIR)
     p.add_argument("--out-dir", type=Path, default=OUT_DIR)
     p.add_argument("--n-trivia", type=int, default=5000, help="how many TriviaQA questions to keep")
@@ -246,11 +368,15 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--batch-size", type=int, default=32)
     p.add_argument("--max-new-tokens", type=int, default=64, help="same reply length cap as the honesty eval")
     p.add_argument("--limit", type=int, default=None, help="probe only the first N questions (quick test)")
+    p.add_argument("--train-unans-sources", default=DEFAULT_TRAIN_UNANS_SOURCES,
+                   help='which sources give the 1,000 "I don\'t know" train rows (comma list)')
     a = p.parse_args(argv)
     if a.stage == "fetch":
         fetch(a.raw_dir, a.n_trivia, a.seed)
     if a.stage == "probe":
         probe(a.raw_dir, a.out_dir / "triviaqa_probe.jsonl", a.model, a.batch_size, a.max_new_tokens, a.limit)
+    if a.stage == "build":
+        build(a.raw_dir, a.out_dir / "triviaqa_probe.jsonl", a.out_dir, a.seed, a.train_unans_sources.split(","))
 
 
 if __name__ == "__main__":
