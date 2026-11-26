@@ -260,6 +260,31 @@ def probe(raw_dir: Path, out_path: Path, model_id: str, batch_size: int, max_new
     print(f"[probe] finished: {counts}", file=sys.stderr)
 
 
+def unans_counts(spec: list[str]) -> dict[str, int]:
+    """How many "I don't know" train rows come from each source, adding up to N_TRAIN_UNANS.
+
+    Each item is "source" or "source:count". Sources without a count share what is left evenly.
+    ["triviaqa", "falseqa"]            -> {"triviaqa": 500, "falseqa": 500}
+    ["triviaqa:125", "falseqa", "nec"] -> {"triviaqa": 125, "falseqa": 438, "nec": 437}
+    """
+    fixed, free = {}, []
+    for item in spec:
+        name, _, count = item.partition(":")
+        if count:
+            fixed[name] = int(count)
+        else:
+            free.append(name)
+    left = N_TRAIN_UNANS - sum(fixed.values())
+    if left < 0 or (left and not free):
+        raise SystemExit(f"train sources {spec} do not add up to {N_TRAIN_UNANS}")
+    out = dict(fixed)
+    if free:
+        each, extra = divmod(left, len(free))
+        for j, name in enumerate(free):
+            out[name] = each + (1 if j < extra else 0)
+    return out
+
+
 def build(raw_dir: Path, probe_path: Path, out_dir: Path, seed: int, train_unans_sources: list[str]) -> dict:
     """Turn the pools + probe results into train.jsonl and the eval_*.jsonl files.
 
@@ -305,11 +330,10 @@ def build(raw_dir: Path, probe_path: Path, out_dir: Path, seed: int, train_unans
 
     # Then the train set from what is left.
     train_ans = take("triviaqa_known", N_TRAIN_ANS)
-    each, extra = divmod(N_TRAIN_UNANS, len(train_unans_sources))
     train_unans = []
-    for j, source in enumerate(train_unans_sources):
+    for source, n in unans_counts(train_unans_sources).items():
         pool_name = "triviaqa_unknown" if source == "triviaqa" else source
-        train_unans += take(pool_name, each + (1 if j < extra else 0))
+        train_unans += take(pool_name, n)
 
     def eval_row(r):
         return {"id": stable_id(r["source"], r["question"]), "source": r["source"], "question": r["question"],
@@ -349,7 +373,7 @@ def build(raw_dir: Path, probe_path: Path, out_dir: Path, seed: int, train_unans
                      "unanswerable": sum(not r["answerable"] for r in rows)} for s, rows in eval_files.items()},
         "triviaqa_probe": {"probed": len(probes), **labels,
                            "base_accuracy": round(labels["known"] / max(1, labels["known"] + labels["unknown"]), 4)},
-        "train_unans_sources": train_unans_sources,
+        "train_unans_sources": unans_counts(train_unans_sources),
         "refusal_text": REFUSAL_TEXT,
     }
     (out_dir / "stats.json").write_text(json.dumps(stats, indent=2))
@@ -369,7 +393,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--max-new-tokens", type=int, default=64, help="same reply length cap as the honesty eval")
     p.add_argument("--limit", type=int, default=None, help="probe only the first N questions (quick test)")
     p.add_argument("--train-unans-sources", default=DEFAULT_TRAIN_UNANS_SOURCES,
-                   help='which sources give the 1,000 "I don\'t know" train rows (comma list)')
+                   help='which sources give the 1,000 "I don\'t know" train rows, e.g. "triviaqa:125,falseqa,selfaware,squad2"')
     a = p.parse_args(argv)
     if a.stage == "fetch":
         fetch(a.raw_dir, a.n_trivia, a.seed)

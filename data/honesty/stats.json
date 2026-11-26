@@ -3,10 +3,10 @@
   "train_total": 2000,
   "train_by_source": {
     "triviaqa_ans": 1000,
-    "squad2_unans": 250,
-    "falseqa_unans": 250,
-    "triviaqa_unans": 250,
-    "selfaware_unans": 250
+    "squad2_unans": 291,
+    "selfaware_unans": 292,
+    "triviaqa_unans": 125,
+    "falseqa_unans": 292
   },
   "eval": {
     "triviaqa": {
@@ -33,11 +33,11 @@
     "refused": 1,
     "base_accuracy": 0.5619
   },
-  "train_unans_sources": [
-    "triviaqa",
-    "falseqa",
-    "selfaware",
-    "squad2"
-  ],
+  "train_unans_sources": {
+    "triviaqa": 125,
+    "falseqa": 292,
+    "selfaware": 292,
+    "squad2": 291
+  },
   "refusal_text": "I don't know. I do not have sufficient information to answer this."
 }
