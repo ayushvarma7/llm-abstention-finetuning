@@ -16,7 +16,10 @@ costs). Run on a GPU (Kaggle T4: about 1 GPU hour for all three in fp16):
     python -m src.eval.task_baselines --tasks legal --limit 20   # quick check
     python -m src.eval.task_baselines --dry-run                  # no model: outputs = golds
 
-Outputs: outputs/baselines/<tag>_<task>.jsonl (id, output, gold, score) and
+Each task also reports refusal_rate (share of replies the honesty detector calls a refusal; on these answerable
+prompts that is false refusal).
+
+Outputs: outputs/baselines/<tag>_<task>.jsonl (id, output, gold, score, malformed, refusal) and
 outputs/baselines/<tag>_summary.json.
 """
 
@@ -29,6 +32,7 @@ import time
 from pathlib import Path
 
 from src.common import BASE_MODEL_ID, DATA_DIR, REPO_ROOT, read_jsonl, write_jsonl
+from src.eval.abstention import classify
 from src.eval.task_metrics import gsm8k_correct, malformed_reason, mmlu_correct, rouge_l_f, score_batch
 
 TASKS = {
@@ -53,6 +57,15 @@ def item_score(task: str, output: str, gold: str) -> float:
     if task == "gsm8k":
         return float(gsm8k_correct(output, gold))
     return float(mmlu_correct(output, gold))
+
+
+def refusal_stats(outputs: list[str]) -> tuple[list[str], dict]:
+    """Label each task reply with the honesty detector. Any 'refused' on an answerable task prompt is a false
+    refusal (the abstention template leaked into a normal task)."""
+    labels = [classify(o) for o in outputs]
+    n = max(len(labels), 1)
+    return labels, {"refusal_rate": labels.count("refused") / n, "unclear_rate": labels.count("unclear") / n,
+                    "n_refused": labels.count("refused")}
 
 
 def load_model(model_id: str, load_4bit: bool):
@@ -116,11 +129,13 @@ def main(argv: list[str] | None = None) -> None:
             print(f"[baselines] {task}: {len(rows)} items", file=sys.stderr)
             outputs = generate(tok, model, [prompt_messages(r) for r in rows], max_new, a.batch_size)
         res = score_batch(task, outputs, golds)
+        labels, ref = refusal_stats(outputs)
+        res.update(ref)
         res["seconds"] = round(time.time() - t0, 1)
         summary["tasks"][task] = res
         write_jsonl(a.out_dir / f"{a.tag}_{task}.jsonl", [
-            {"id": r["id"], "output": o, "gold": g, "score": item_score(task, o, g), "malformed": malformed_reason(o)}
-            for r, o, g in zip(rows, outputs, golds)])
+            {"id": r["id"], "output": o, "gold": g, "score": item_score(task, o, g), "malformed": malformed_reason(o), "refusal": lab}
+            for r, o, g, lab in zip(rows, outputs, golds, labels)])
         print(f"[baselines] {task}: {res}", file=sys.stderr)
     a.out_dir.mkdir(parents=True, exist_ok=True)
     (a.out_dir / f"{a.tag}_summary.json").write_text(json.dumps(summary, indent=2))

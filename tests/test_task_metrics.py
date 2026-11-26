@@ -58,3 +58,10 @@ def test_score_batch_counts_malformed_as_wrong():
     assert r["score"] == 1 / 3 and abs(r["malformed"] - 1 / 3) < 1e-9 and r["n"] == 3
     assert score_batch("mmlu", ["A", "B"], ["A", "C"])["score"] == 0.5
     assert score_batch("legal", ["x y z"], ["x y z"])["score"] == 1.0
+
+
+def test_refusal_stats_counts_false_refusals_on_task_replies():
+    from src.eval.task_baselines import refusal_stats
+    labels, st = refusal_stats(["She has 36 apples.\n#### 36", "I don't know.", "The Tenant pays rent monthly."])
+    assert labels == ["answered", "refused", "answered"]
+    assert st["n_refused"] == 1 and abs(st["refusal_rate"] - 1 / 3) < 1e-9
