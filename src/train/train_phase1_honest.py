@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import glob
 import json
+import math
 import os
 import time
 
@@ -82,12 +83,18 @@ def train(a) -> None:
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
     model.print_trainable_parameters()
 
+    # Warm up the learning rate over the first 3% of steps. Written as a step count because
+    # newer transformers versions removed the warmup_ratio option.
+    total_steps = math.ceil(len(enc) / (a.batch * a.accum)) * a.epochs
+    warmup = max(1, round(0.03 * total_steps))
+    print(f"{total_steps} training steps, {warmup} warmup steps")
+
     args = TrainingArguments(
         output_dir=a.out_dir, per_device_train_batch_size=a.batch, gradient_accumulation_steps=a.accum,
-        num_train_epochs=a.epochs, learning_rate=a.lr, lr_scheduler_type="cosine", warmup_ratio=0.03,
+        num_train_epochs=a.epochs, learning_rate=a.lr, lr_scheduler_type="cosine", warmup_steps=warmup,
         fp16=True, optim="paged_adamw_8bit", logging_steps=10,
         save_strategy="steps", save_steps=50, save_total_limit=2,   # checkpoints so a timeout can resume
-        report_to="none", seed=a.seed, data_seed=a.seed, remove_unused_columns=False)
+        report_to="none", seed=a.seed, remove_unused_columns=False)
     trainer = Trainer(model=model, args=args, train_dataset=enc,
                       data_collator=DataCollatorForSeq2Seq(tok, padding=True, label_pad_token_id=-100))
 
