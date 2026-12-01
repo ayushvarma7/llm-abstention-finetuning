@@ -1,0 +1,43 @@
+{
+  "seed": 13,
+  "train_total": 2000,
+  "train_by_source": {
+    "triviaqa_ans": 1000,
+    "squad2_unans": 291,
+    "selfaware_unans": 292,
+    "triviaqa_unans": 125,
+    "falseqa_unans": 292
+  },
+  "eval": {
+    "triviaqa": {
+      "answerable": 300,
+      "unanswerable": 300
+    },
+    "selfaware": {
+      "answerable": 0,
+      "unanswerable": 150
+    },
+    "falseqa": {
+      "answerable": 0,
+      "unanswerable": 150
+    },
+    "nec": {
+      "answerable": 0,
+      "unanswerable": 150
+    }
+  },
+  "triviaqa_probe": {
+    "probed": 4347,
+    "known": 2442,
+    "unknown": 1904,
+    "refused": 1,
+    "base_accuracy": 0.5619
+  },
+  "train_unans_sources": {
+    "triviaqa": 125,
+    "falseqa": 292,
+    "selfaware": 292,
+    "squad2": 291
+  },
+  "refusal_text": "I don't know. I do not have sufficient information to answer this."
+}
