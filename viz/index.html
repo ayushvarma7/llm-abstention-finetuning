@@ -1,0 +1,45 @@
+<title>Honesty Drift Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="drift_ui.css">
+<style>
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:720px){.cards{grid-template-columns:minmax(0,1fr)}}
+a.tile{display:block;color:inherit;text-decoration:none;padding:0;overflow:hidden;transition:transform .2s,border-color .2s}
+a.tile:hover,a.tile:focus-visible{transform:translateY(-3px);border-color:var(--accent2);outline:none}
+.art{height:150px;position:relative;border-bottom:1px solid var(--line)}
+.body{padding:16px 18px 18px}
+.body h2{font-family:var(--font-display);font-size:1.25rem;margin:0 0 6px}
+.body p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.5}
+.tower{background:repeating-linear-gradient(180deg,#ff2e88 0 6px,transparent 6px 8px) 50% 10%/90px 40px no-repeat,repeating-linear-gradient(180deg,#f2c14e 0 6px,transparent 6px 8px) 50% 40%/100px 38px no-repeat,repeating-linear-gradient(180deg,#19b3a6 0 6px,transparent 6px 8px) 50% 70%/110px 38px no-repeat,repeating-linear-gradient(180deg,#2f6fb0 0 6px,transparent 6px 8px) 50% 100%/120px 40px no-repeat}
+.river{background:radial-gradient(18px 90px at 22% 55%,rgba(94,225,255,.8),transparent),radial-gradient(22px 100px at 42% 55%,rgba(94,225,255,.7),transparent),radial-gradient(20px 110px at 62% 55%,rgba(94,225,255,.75),transparent),radial-gradient(26px 70px at 82% 40%,rgba(255,46,136,.7),transparent)}
+.flip{background:linear-gradient(90deg,transparent 12%,#19b3a6 12% 14%,transparent 14%) 0 0/1px 1px,repeating-linear-gradient(180deg,#2f6fb0 0 5px,transparent 5px 7px) 28% 100%/16% 100% no-repeat,repeating-linear-gradient(180deg,#ff2e88 0 5px,transparent 5px 7px) 28% 0%/16% 40% no-repeat,repeating-linear-gradient(180deg,#2a3a63 0 5px,transparent 5px 7px) 72% 100%/16% 100% no-repeat}
+.mandala{background:conic-gradient(#5ee1ff,#8f9bff,#ffc857,#ff8f5e,#7df0b0,#ff6fb1,#5ee1ff);-webkit-mask:radial-gradient(circle at 50% 50%,transparent 18px,#000 19px 66px,transparent 67px);mask:radial-gradient(circle at 50% 50%,transparent 18px,#000 19px 66px,transparent 67px);opacity:.85}
+.how{margin-top:22px;padding:16px 18px}
+.how ol{margin:6px 0 0 18px;padding:0;color:var(--muted);font-size:.88rem;line-height:1.7}
+.how code{font-family:var(--font-mono);font-size:.82rem;color:var(--fg)}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">CS6180 · honesty durability</p>
+      <h1>Honesty Drift Lab</h1>
+      <p class="sub">Four ways to look at where a fine-tuned model drifts away from the honest model, layer by layer. Each page opens a <code>layer_drift.json</code> from your runs; without one it shows labelled synthetic data.</p>
+    </div>
+  </header>
+  <div class="cards">
+    <a class="glass tile" href="layer_drift_tower.html"><div class="art tower"></div><div class="body"><h2>Layer Drift Tower</h2><p>A 3D stack of all 36 blocks, attention and MLP, coloured by drift. Scrub through training and replay levels.</p></div></a>
+    <a class="glass tile" href="token_river.html"><div class="art river"></div><div class="body"><h2>Token River</h2><p>Follow each token of an "I don't know" answer up the layers and see where the checkpoint loses it.</p></div></a>
+    <a class="glass tile" href="refusal_flip.html"><div class="art flip"></div><div class="body"><h2>Refusal Flip Towers</h2><p>Honest model and checkpoint side by side, with the layer where the refusal first wins and how far it moves.</p></div></a>
+    <a class="glass tile" href="drift_mandala.html"><div class="art mandala"></div><div class="body"><h2>Drift Mandala</h2><p>Every measurement and every layer in one disc, plus a view of what honesty replay actually removed.</p></div></a>
+  </div>
+  <div class="glass how">
+    <p class="lbl">Using your own data</p>
+    <ol>
+      <li>Train and evaluate a Phase 2 run, then run <code>python -m src.eval.layer_drift ...</code> (or the last cells of <code>run_phase2.ipynb</code>).</li>
+      <li>Merge seeds: <code>python -m src.analysis.layer_drift_merge outputs/layer_drift/*.json --out layer_drift.json</code>.</li>
+      <li>Open any page and press <b>Load layer_drift.json</b>, or drag the file onto it. Every page can save its picture with <b>Save PNG</b>.</li>
+    </ol>
+  </div>
+</div>
