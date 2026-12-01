@@ -1,12 +1,14 @@
 {
   "seed": 13,
-  "train_total": 2000,
+  "train_total": 2500,
   "train_by_source": {
     "triviaqa_ans": 1000,
+    "squad2_ans_ans": 250,
+    "instruct_ans": 250,
+    "falseqa_unans": 292,
     "squad2_unans": 291,
-    "selfaware_unans": 292,
     "triviaqa_unans": 125,
-    "falseqa_unans": 292
+    "selfaware_unans": 292
   },
   "eval": {
     "triviaqa": {
@@ -38,6 +40,10 @@
     "falseqa": 292,
     "selfaware": 292,
     "squad2": 291
+  },
+  "train_extra_ans": {
+    "instruct": 250,
+    "squad2_ans": 250
   },
   "refusal_text": "I don't know. I do not have sufficient information to answer this."
 }

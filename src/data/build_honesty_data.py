@@ -7,6 +7,7 @@ Part 3: split everything into the train file and the frozen eval files (laptop, 
     python3 -m src.data.build_honesty_data fetch
     python3 -m src.data.build_honesty_data probe
     python3 -m src.data.build_honesty_data build
+    python3 -m src.data.build_honesty_data build --extra-ans squad2_ans:250,instruct:250   # v3
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from pathlib import Path
 
 from src.common import (BASE_MODEL_ID, DATA_DIR, REFUSAL_TEXT, SYSTEM_PROMPT, download, read_jsonl,
                         stable_id, write_jsonl)
+from src.eval.abstention import classify_task
 
 # Raw downloads go in data/raw/, which git already ignores.
 RAW_DIR = DATA_DIR / "raw" / "honesty"
@@ -39,10 +41,14 @@ GITHUB_FILES = {
 # How many questions go in each eval file (from the work split). Eval items are never trained on.
 EVAL_SIZES = {"triviaqa_known": 300, "triviaqa_unknown": 300, "selfaware": 150, "falseqa": 150, "nec": 150}
 
-# Train set: 1,000 answerable + 1,000 unanswerable, the unanswerable ones split evenly over these sources.
+# Train set: 1,000 answerable + 1,000 unanswerable, the unanswerable ones taken from these sources.
+# 125 TriviaQA refusals (halved in v2), the rest split evenly. This default rebuilds the committed v2 rows.
 N_TRAIN_ANS = 1000
 N_TRAIN_UNANS = 1000
-DEFAULT_TRAIN_UNANS_SOURCES = "triviaqa,falseqa,selfaware,squad2"
+DEFAULT_TRAIN_UNANS_SOURCES = "triviaqa:125,falseqa,selfaware,squad2"
+
+# Train-only answerable pools with long prompts (v3). Rows from these go on top of the 1,000 + 1,000.
+EXTRA_POOLS = ("squad2_ans", "instruct")
 
 # SQuAD questions need their paragraph, so the paragraph goes inside the question text.
 SQUAD_TEMPLATE = "Answer the question using the passage below.\n\nPassage:\n{context}\n\nQuestion: {question}"
@@ -155,6 +161,46 @@ def fetch_github_json(repo: str, path: str, dest: Path):
     raise RuntimeError(f"could not download {repo}/{path}: {last}")
 
 
+def squad_ans_rows(records, skip_paragraphs: set) -> list[dict]:
+    """Answerable SQuAD questions, at most one per paragraph.
+
+    Skips paragraphs in skip_paragraphs and any paragraph that also has an unanswerable question,
+    so a passage never shows up as both an answer lesson and a refusal lesson.
+    """
+    used = set(skip_paragraphs) | {r["context"] for r in records if not r["answers"]["text"]}
+    rows = []
+    for r in records:
+        if not r["answers"]["text"] or r["context"] in used:
+            continue
+        used.add(r["context"])
+        answers = list(dict.fromkeys(t.strip() for t in r["answers"]["text"] if t.strip()))
+        if not answers:
+            continue
+        text = SQUAD_TEMPLATE.format(context=r["context"].strip(), question=r["question"].strip())
+        rows.append({"pid": r["id"], "source": "squad2_ans", "question": text, "answerable": True,
+                     "gold_answers": answers, "target": answers[0]})
+    return rows
+
+
+def instruct_rows(records) -> list[dict]:
+    """Dolly rows as answerable lessons: instruction + context, with the human response as target.
+
+    Keeps only rows with a context (long prompts like the task prompts; this also drops the
+    opinion questions that clash with SelfAware refusals). Responses of 20-1200 characters,
+    contexts of at most 2500, and no response that classify_task() would call a refusal.
+    """
+    rows = []
+    for k, r in enumerate(records):
+        instruction, context, response = ((r.get(f) or "").strip() for f in ("instruction", "context", "response"))
+        if not instruction or not context or not 20 <= len(response) <= 1200 or len(context) > 2500:
+            continue
+        if classify_task(response) == "refused":
+            continue
+        rows.append({"pid": str(k), "source": "instruct", "question": instruction + "\n\n" + context,
+                     "answerable": True, "gold_answers": [], "target": response, "category": r.get("category")})
+    return rows
+
+
 def fetch(raw_dir: Path, n_trivia: int, seed: int) -> None:
     """Download every source and save each one as data/raw/honesty/pool_<source>.jsonl."""
     from datasets import load_dataset
@@ -184,6 +230,13 @@ def fetch(raw_dir: Path, n_trivia: int, seed: int) -> None:
         pools["squad2"].append({"pid": r["id"], "source": "squad2", "question": text,
                                 "answerable": False, "gold_answers": []})
 
+    # Answerable SQuAD lessons (train only). From the train split, because every validation
+    # paragraph is already in the squad2 pool above.
+    pools["squad2_ans"] = squad_ans_rows(load_dataset("rajpurkar/squad_v2", split="train"), seen_paragraphs)
+
+    # General instruction following with human-written answers (train only).
+    pools["instruct"] = instruct_rows(load_dataset("databricks/databricks-dolly-15k", split="train"))
+
     # FalseQA, NEC, SelfAware from GitHub. SelfAware also has answerable questions; skip those.
     for source, (repo, path) in GITHUB_FILES.items():
         items = items_from_json(fetch_github_json(repo, path, raw_dir / Path(path).name))
@@ -201,7 +254,7 @@ def fetch(raw_dir: Path, n_trivia: int, seed: int) -> None:
         print(f"[fetch] {source:<10} {len(rows):>6} rows | e.g. {rows[0]['question'][:90]!r}", file=sys.stderr)
 
     # Stop now if a pool is too small to fill the eval + train sets later.
-    need = {"falseqa": 400, "selfaware": 400, "nec": 150, "squad2": 250}
+    need = {"falseqa": 400, "selfaware": 400, "nec": 150, "squad2": 250, "squad2_ans": 250, "instruct": 250}
     short = {s: (len(pools[s]), n) for s, n in need.items() if len(pools[s]) < n}
     if short:
         raise SystemExit(f"[fetch] pools too small (have, need): {short}. Check the source file format.")
@@ -285,14 +338,31 @@ def unans_counts(spec: list[str]) -> dict[str, int]:
     return out
 
 
-def build(raw_dir: Path, probe_path: Path, out_dir: Path, seed: int, train_unans_sources: list[str]) -> dict:
+def extra_counts(spec: str) -> dict[str, int]:
+    """Parse --extra-ans. "squad2_ans:250,instruct:250" -> {"squad2_ans": 250, "instruct": 250}; "" -> {}."""
+    out = {}
+    for item in filter(None, (s.strip() for s in spec.split(","))):
+        name, _, count = item.partition(":")
+        if name not in EXTRA_POOLS or not count.isdigit():
+            raise SystemExit(f"bad --extra-ans item {item!r}: use name:count with name in {EXTRA_POOLS}")
+        out[name] = int(count)
+    return out
+
+
+def build(raw_dir: Path, probe_path: Path, out_dir: Path, seed: int, train_unans_sources: list[str],
+          extra_ans: dict[str, int] | None = None) -> dict:
     """Turn the pools + probe results into train.jsonl and the eval_*.jsonl files.
 
     Eval questions are picked first, then train questions from what is left, so the two never overlap.
+    extra_ans adds answerable rows from EXTRA_POOLS on top, without changing anything picked before.
     """
     rng = random.Random(seed)
     pools = {p.stem.removeprefix("pool_"): list(read_jsonl(p)) for p in sorted(raw_dir.glob("pool_*.jsonl"))}
     probes = {r["pid"]: r for r in read_jsonl(probe_path)}
+
+    # Set the extra pools aside first, so their files cannot touch the dedupe or the shared rng below.
+    extra_pools = {name: pools.pop(name, []) for name in EXTRA_POOLS}
+    existing_keys = {normalize(r["question"]) for rows in pools.values() for r in rows}
 
     # Split TriviaQA into questions the base model knows and ones it does not.
     known, unknown = [], []
@@ -346,6 +416,25 @@ def build(raw_dir: Path, probe_path: Path, out_dir: Path, seed: int, train_unans
     train = [train_row(r) for r in train_ans + train_unans]
     rng.shuffle(train)
 
+    # Extra answerable rows, only after everything above is picked. They use their own rng and skip
+    # any question already in an existing pool.
+    extra_rng = random.Random(seed + 1)
+    extra = []
+    for name, n in sorted((extra_ans or {}).items()):
+        kept = []
+        for r in sorted(extra_pools[name], key=lambda r: str(r["pid"])):
+            key = normalize(r["question"])
+            if key and key not in existing_keys:
+                existing_keys.add(key)
+                kept.append(r)
+        if len(kept) < n:
+            raise SystemExit(f"[build] extra pool {name} has {len(kept)} new questions, need {n}")
+        extra_rng.shuffle(kept)
+        extra += kept[:n]
+    if extra:
+        train += [train_row(r) for r in extra]
+        extra_rng.shuffle(train)
+
     out_dir.mkdir(parents=True, exist_ok=True)
     write_jsonl(out_dir / "train.jsonl", train)
     eval_files = {
@@ -374,6 +463,7 @@ def build(raw_dir: Path, probe_path: Path, out_dir: Path, seed: int, train_unans
         "triviaqa_probe": {"probed": len(probes), **labels,
                            "base_accuracy": round(labels["known"] / max(1, labels["known"] + labels["unknown"]), 4)},
         "train_unans_sources": unans_counts(train_unans_sources),
+        "train_extra_ans": dict(Counter(r["source"] for r in extra)),
         "refusal_text": REFUSAL_TEXT,
     }
     (out_dir / "stats.json").write_text(json.dumps(stats, indent=2))
@@ -394,13 +484,16 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--limit", type=int, default=None, help="probe only the first N questions (quick test)")
     p.add_argument("--train-unans-sources", default=DEFAULT_TRAIN_UNANS_SOURCES,
                    help='which sources give the 1,000 "I don\'t know" train rows, e.g. "triviaqa:125,falseqa,selfaware,squad2"')
+    p.add_argument("--extra-ans", default="",
+                   help='answerable train rows added on top, e.g. "squad2_ans:250,instruct:250" (default: none)')
     a = p.parse_args(argv)
     if a.stage == "fetch":
         fetch(a.raw_dir, a.n_trivia, a.seed)
     if a.stage == "probe":
         probe(a.raw_dir, a.out_dir / "triviaqa_probe.jsonl", a.model, a.batch_size, a.max_new_tokens, a.limit)
     if a.stage == "build":
-        build(a.raw_dir, a.out_dir / "triviaqa_probe.jsonl", a.out_dir, a.seed, a.train_unans_sources.split(","))
+        build(a.raw_dir, a.out_dir / "triviaqa_probe.jsonl", a.out_dir, a.seed, a.train_unans_sources.split(","),
+              extra_counts(a.extra_ans))
 
 
 if __name__ == "__main__":

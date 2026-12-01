@@ -4,7 +4,8 @@
     python -m src.train.train_phase1_honest --merge-only # merge an adapter that is already trained
 
 What it does:
-  1. Reads data/honesty/train.jsonl (1,000 answerable + 1,000 "I don't know" lessons).
+  1. Reads data/honesty/train.jsonl: 1,000 answerable + 1,000 "I don't know" lessons, plus optional
+     extra answerable lessons (v3: +250 answerable SQuAD passages, +250 Dolly instructions).
   2. Trains a small LoRA adapter on the 4-bit base model (QLoRA: r=16, alpha=32, fp16).
      Loss is only on the reply, never on the question.
   3. Merges the adapter into normal fp16 weights and saves the full model to outputs/pi_honest.
