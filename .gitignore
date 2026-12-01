@@ -13,3 +13,6 @@ wandb/
 *.safetensors
 # Full Kaggle output folders: kept locally, duplicated in data/ or reproducible from a commit
 runs/*/kaggle_output/
+
+# built standalone viz pages
+viz/dist/

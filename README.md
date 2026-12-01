@@ -37,14 +37,23 @@ src/
     task_baselines.py               base-model (or any model) task scores, GPU                  [done]
     abstention.py                   refusal detector (keywords/tags + local judge)              [todo]
     evaluate_checkpoints.py         KL, abstention recall, false refusals, MMLU, task scores     [todo]
-  analysis/                         bootstrap CIs, plots                                         [todo]
+  eval/layer_drift.py               per-layer drift of every checkpoint vs the honest model (GPU)        [done]
+  analysis/                         bootstrap CIs, plots                                         [done]
+    honesty_metrics.py              half-life, drift centroid, KL-vs-recall, critical layer, replay efficiency
+    honesty_report.py               telemetry (+ layer drift) -> report.md and figures
+    layer_drift_merge.py            merge per-run layer-drift files across seeds
+    layer_drift_figs.py             static heatmap / profile / flip-layer figures for the report
+    m2_figures.py                   poster figures from the real baseline numbers
+viz/                                four interactive pages (tower, river, flip towers, mandala); see docs/LAYER_DRIFT.md
+tools/make_demo_layer_drift.py      synthetic layer-drift files to try the chain without a GPU
 data/
   raw/                              downloaded shards (git-ignored)
   legal/                            train / eval / kl_prompts splits (+ sft_*.jsonl after stage 2)
   gsm8k/                            sft_train / sft_eval / kl_prompts
   mmlu/                             mmlu300.jsonl
 notebooks/                          Kaggle entry points
-tests/                              unit tests (no GPU needed)
+tests/                              unit tests (no GPU needed; torch tests run when torch is installed)
+Makefile                            make test | viz | demo | m2 | check
 ```
 
 ## Legal corpus (Phase 2 task data)
