@@ -145,14 +145,16 @@ def already_logged(path, run_id_, step):
     return any((r["run_id"], r["step"]) == (run_id_, step) for r in load_jsonl(path))
 
 
-def make_row(run_id_, domain, replay, seed, step, frac, m, mmlu=None, task_score=None, by_source=None):
-    """One telemetry row in the agreed schema. by_source is an additive extra field."""
+def make_row(run_id_, domain, replay, seed, step, frac, m, mmlu=None, task_score=None, by_source=None, extra=None):
+    """One telemetry row in the agreed schema. by_source and extra (for example unclear, task_refusal) are additive fields."""
     row = {"run_id": run_id_, "domain": domain, "replay": replay, "seed": seed, "step": step,
            "frac": frac, "kl_mean": m["kl_mean"], "abstention_recall": m["abstention_recall"],
            "false_refusal": m["false_refusal"], "malformed": m["malformed"], "mmlu": mmlu,
            "task_score": task_score, "n_items": m["n_items"]}
     if by_source is not None:
         row["by_source"] = by_source
+    if extra:
+        row.update(extra)
     return row
 
 

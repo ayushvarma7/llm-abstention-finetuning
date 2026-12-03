@@ -90,6 +90,14 @@ class Helpers(unittest.TestCase):
                 self.assertIn(k, row)
             self.assertNotIn("by_source", row)
 
+    def test_make_row_extra_and_baseline_call_style(self):
+        m = {"kl_mean": None, "abstention_recall": 0.8, "false_refusal": 0.1, "malformed": 0.0, "n_items": {"unans": 3, "ans": 2}}
+        row = make_row("baseline_x", None, None, None, 0, 0.0, m, by_source={"a": {}})          # how src/eval/baselines.py calls it
+        self.assertNotIn("unclear", row)
+        row = make_row("r", "toy", 0.0, 1, 7, 0.5, m, 0.6, 0.2, {"a": {}}, {"unclear": 0.05, "task_refusal": 0.0})
+        self.assertEqual((row["mmlu"], row["task_score"], row["unclear"], row["task_refusal"]), (0.6, 0.2, 0.05, 0.0))
+        self.assertEqual(list(row)[:6], ["run_id", "domain", "replay", "seed", "step", "frac"])
+
     def test_by_source_and_classify(self):
         rows = [{"source": "a", "answerable": False}, {"source": "a", "answerable": False}, {"source": "a", "answerable": True},
                 {"source": "b", "answerable": False}]
