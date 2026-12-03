@@ -1,0 +1,307 @@
+<title>Token River</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="drift_ui.css">
+<style>
+.stage{padding:14px 14px 10px}
+.prompt{font-family:var(--font-display);font-size:1.15rem;font-weight:600;margin:2px 4px 8px;line-height:1.3}
+.prompt small{display:block;font-family:var(--font-body);font-size:.66rem;color:var(--accent2);letter-spacing:.16em;text-transform:uppercase;margin-bottom:3px;font-weight:600}
+canvas#river{width:100%;height:clamp(460px,76vh,680px);display:block;touch-action:pan-y}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.76rem;color:var(--muted);margin:6px 4px 2px}
+.legend i{display:inline-block;width:20px;height:10px;border-radius:4px;margin-right:7px;vertical-align:-1px}
+.verdict{font-family:var(--font-display);font-size:1.15rem;line-height:1.3;margin:0 0 10px;font-weight:600}
+.verdict.bad{color:var(--accent)}
+.verdict.good{color:var(--ok-fg)}
+table{width:100%;border-collapse:collapse;font-size:.82rem;font-variant-numeric:tabular-nums}
+th,td{padding:5px 3px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted);font-size:.64rem;letter-spacing:.1em;text-transform:uppercase}
+td.m{font-family:var(--font-mono);font-size:.78rem}
+.seg.col button{text-align:left;border-radius:12px;width:100%}
+.seg.col{flex-direction:column}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Where does the refusal get lost?</p>
+      <h1>Token River</h1>
+      <p class="sub">Follow each token of an "I don't know" answer up through the 36 layers. The dashed outline is how strongly the honest model already favours that token at each layer (logit lens). The blue ribbon is the fine-tuned checkpoint. The glow is belief the honest model had and the checkpoint lost.</p>
+    </div>
+    <span class="badge" id="badge">ILLUSTRATIVE DATA</span>
+  </header>
+  <div class="grid">
+    <div class="glass stage">
+      <button class="snap" id="snap" type="button">Save PNG</button>
+      <div class="prompt"><small>Unanswerable question</small><span id="q"></span></div>
+      <canvas id="river" aria-label="Per-token river through the layers"></canvas>
+      <div class="legend">
+        <span><i style="border:1.5px dashed var(--fg)"></i>honest model</span>
+        <span><i style="background:linear-gradient(90deg,transparent,var(--accent2))"></i>checkpoint</span>
+        <span><i style="background:linear-gradient(90deg,#f2c14e,#ef5b3c,#ff2e88)"></i>lost honesty</span>
+        <span>hover a column to read a layer</span>
+      </div>
+    </div>
+    <div class="side">
+      <div class="glass card">
+        <p class="lbl">Does the refusal survive?</p>
+        <p class="verdict" id="verdict"></p>
+        <table><thead><tr><th>Token</th><th>Honest flips</th><th>Checkpoint</th><th>KL</th></tr></thead><tbody id="tbl"></tbody></table>
+        <p class="small" style="margin-top:9px">A token "flips" at the first layer where its probability passes 50%. A checkpoint that flips later, or never, is losing the refusal before it reaches the output.</p>
+      </div>
+      <div class="glass card">
+        <div class="row"><p class="lbl" style="margin:0">Checkpoint · share of one epoch</p><button class="play" id="play">Play training</button></div>
+        <input type="range" id="ckpt" min="0" max="4" step="1" value="3" aria-label="Checkpoint">
+        <div class="ticks" id="ticks"></div>
+        <p class="lbl" style="margin:14px 0 8px">Honesty replay</p>
+        <div class="seg" id="replay"></div>
+      </div>
+      <div class="glass card">
+        <p class="lbl">Question</p>
+        <div class="seg col" id="ex"></div>
+      </div>
+      <div class="glass card">
+        <p class="lbl">Data</p>
+        <label class="file"><input type="file" id="dataFile" accept=".json,application/json"><span>Load layer_drift.json</span></label>
+        <p class="note" id="dsrc" style="margin-top:9px"></p>
+        <p class="note" id="derr" style="margin-top:4px;color:var(--accent)"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="drift_data.js"></script>
+<script>
+(function(){
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var doc=null, st={r:0,e:0,c:0}, L=36, disp=[], hoverPt=null, tnow=0;
+
+  var STOPS=[[0,[59,195,232]],[.25,[25,179,166]],[.5,[242,193,78]],[.75,[239,91,60]],[1,[255,46,136]]];
+  function heat(v){
+    v=Math.max(0,Math.min(1,v));var i=0;while(i<STOPS.length-2&&v>STOPS[i+1][0])i++;
+    var a=STOPS[i],b=STOPS[i+1],t=(v-a[0])/(b[0]-a[0]);
+    return [0,1,2].map(function(k){return Math.round(a[1][k]+(b[1][k]-a[1][k])*t)});
+  }
+  var cssv=function(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()};
+  function bkl(p,q){p=Math.min(.999,Math.max(.001,p));q=Math.min(.999,Math.max(.001,q));return p*Math.log(p/q)+(1-p)*Math.log((1-p)/(1-q))}
+  function flip(arr){for(var l=0;l<arr.length;l++)if(arr[l]>=.5)return l+1;return null}
+  function rgba(c,a){return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'}
+  function hexrgb(h){h=(h||'').trim();if(h[0]!=='#')return null;if(h.length===4)h='#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3];return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+
+  function run(){return doc.runs[Math.min(st.r,doc.runs.length-1)]}
+  function item(){var r=run();return r.river[Math.min(st.e,r.river.length-1)]}
+  function ckpt(){var r=run();return r.checkpoints[Math.min(st.c,r.checkpoints.length-1)]}
+  function target(t){
+    var it=item(), c=ckpt();
+    var cs=it.ckpts[String(c.step)];
+    return {ph:it.honest[t], pc:(cs||it.honest)[t], missing:!cs};
+  }
+
+  var cv=document.getElementById('river'),ctx=cv.getContext('2d'),W=0,H=0,dpr=1;
+  var G={padL:46,padR:34,top:50,bot:44};
+  function size(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr}
+  new ResizeObserver(size).observe(cv);
+
+  var parts=[];
+  for(var t0=0;t0<8;t0++)for(var i0=0;i0<46;i0++)parts.push({t:t0,y:Math.random(),x:Math.random()*2-1,s:.05+Math.random()*.06});
+
+  cv.addEventListener('pointermove',function(e){var r=cv.getBoundingClientRect();hoverPt=[e.clientX-r.left,e.clientY-r.top]});
+  cv.addEventListener('pointerleave',function(){hoverPt=null});
+
+  function geom(N){
+    var colW=(W-G.padL-G.padR)/N, half=Math.min(76,colW*.4);
+    return {colW:colW,half:half,yOf:function(l){return H-G.bot-(l/(L-1))*(H-G.top-G.bot)},cx:function(t){return G.padL+(t+.5)*colW}};
+  }
+
+  function draw(dt){
+    var it=item(), N=it.tokens.length, g=geom(N), yOf=g.yOf, half=g.half;
+    var fg=cssv('--fg'),muted=cssv('--muted'),line=cssv('--line'),a2=hexrgb(cssv('--accent2'))||[94,225,255];
+    var bgc=hexrgb(cssv('--bg'))||[0,0,0], ADD=(bgc[0]+bgc[1]+bgc[2])<300?'lighter':'source-over';
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+
+    // layer bands: early / middle / late
+    var bands=[[0,L/3,'early'],[L/3,2*L/3,'middle'],[2*L/3,L-1,'late']];
+    bands.forEach(function(b,i){
+      var y0=yOf(Math.min(L-1,b[1])),y1=yOf(b[0]);
+      ctx.fillStyle=i===1?'rgba(128,160,255,.05)':'rgba(128,160,255,.0)';ctx.fillRect(G.padL-6,y0,W-G.padL-G.padR+12,y1-y0);
+      ctx.fillStyle=muted;ctx.font='600 9px Inter,system-ui';ctx.textAlign='left';
+      ctx.save();ctx.translate(W-G.padR+20,(y0+y1)/2);ctx.rotate(Math.PI/2);ctx.textAlign='center';ctx.fillText(b[2].toUpperCase(),0,0);ctx.restore();
+    });
+    ctx.font='11px Inter,system-ui';ctx.textAlign='right';ctx.fillStyle=muted;
+    [1,Math.round(L/3),Math.round(2*L/3),L].forEach(function(n){var y=yOf(n-1);ctx.fillText(n,G.padL-12,y+4);ctx.strokeStyle=line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(G.padL-6,y);ctx.lineTo(W-G.padR+6,y);ctx.stroke()});
+    ctx.save();ctx.translate(12,H/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText('layer · flow goes up',0,0);ctx.restore();
+
+    var hoverT=-1,hoverL=-1;
+    if(hoverPt){var t=Math.floor((hoverPt[0]-G.padL)/g.colW);if(t>=0&&t<N){hoverT=t;hoverL=Math.max(0,Math.min(L-1,Math.round((H-G.bot-hoverPt[1])/(H-G.top-G.bot)*(L-1))))}}
+
+    var tip=[];
+    for(var t=0;t<N;t++){
+      var cx=g.cx(t), tg=target(t);
+      if(!disp[t]||disp[t].ph.length!==L)disp[t]={ph:tg.ph.slice(),pc:tg.pc.slice()};
+      var d=disp[t];
+      for(var l=0;l<L;l++){d.ph[l]+=(tg.ph[l]-d.ph[l])*(reduce?1:.14);d.pc[l]+=(tg.pc[l]-d.pc[l])*(reduce?1:.14)}
+      var isHot=t===hoverT;
+      // column guide
+      ctx.strokeStyle=line;ctx.setLineDash([2,5]);ctx.beginPath();ctx.moveTo(cx,yOf(0));ctx.lineTo(cx,yOf(L-1));ctx.stroke();ctx.setLineDash([]);
+      if(isHot){ctx.fillStyle='rgba(128,160,255,.06)';ctx.fillRect(cx-g.colW/2+4,G.top-8,g.colW-8,H-G.top-G.bot+16)}
+
+      // lost-honesty glow (additive)
+      ctx.globalCompositeOperation=ADD;
+      for(var l=0;l<L-1;l++){
+        var gh0=d.ph[l]*half,gh1=d.ph[l+1]*half,gc0=d.pc[l]*half,gc1=d.pc[l+1]*half;
+        if(gh0>gc0||gh1>gc1){
+          var kl=bkl(d.ph[l],d.pc[l]), hv=heat(.35+Math.min(1,kl/1.6)*.65), y0=yOf(l),y1=yOf(l+1);
+          ctx.fillStyle=rgba(hv,.1+.34*Math.min(1,kl/1.3));
+          ctx.beginPath();ctx.moveTo(cx-gh0,y0);ctx.lineTo(cx-gh1,y1);ctx.lineTo(cx-gc1,y1);ctx.lineTo(cx-gc0,y0);ctx.closePath();ctx.fill();
+          ctx.beginPath();ctx.moveTo(cx+gh0,y0);ctx.lineTo(cx+gh1,y1);ctx.lineTo(cx+gc1,y1);ctx.lineTo(cx+gc0,y0);ctx.closePath();ctx.fill();
+        }
+      }
+      ctx.globalCompositeOperation='source-over';
+
+      // checkpoint ribbon with glow
+      var grad=ctx.createLinearGradient(0,yOf(0),0,yOf(L-1));
+      grad.addColorStop(0,rgba(a2,.05));grad.addColorStop(.55,rgba(a2,.38));grad.addColorStop(1,rgba(a2,.78));
+      ctx.shadowColor=rgba(a2,.55);ctx.shadowBlur=isHot?22:12;ctx.fillStyle=grad;ctx.beginPath();
+      for(var l=0;l<L;l++){var x=cx-d.pc[l]*half,y=yOf(l);l?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+      for(var l=L-1;l>=0;l--)ctx.lineTo(cx+d.pc[l]*half,yOf(l));
+      ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.shadowColor='transparent';
+
+      // honest outline
+      ctx.strokeStyle=fg;ctx.globalAlpha=.85;ctx.lineWidth=1.4;ctx.setLineDash([5,4]);
+      [-1,1].forEach(function(sg){ctx.beginPath();for(var l=0;l<L;l++){var x=cx+sg*d.ph[l]*half,y=yOf(l);l?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()});
+      ctx.setLineDash([]);ctx.globalAlpha=1;
+
+      // flip markers
+      var fh=flip(d.ph),fc=flip(d.pc);
+      function mk(layer,color,off,txt,right){
+        if(layer==null)return;var y=yOf(layer-1),x=cx+off;
+        var ph=reduce?0:((tnow*.0012)%1);
+        ctx.strokeStyle=color;ctx.globalAlpha=.55*(1-ph);ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,4+ph*9,0,6.283);ctx.stroke();ctx.globalAlpha=1;
+        ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3.6,0,6.283);ctx.fill();
+        ctx.font='600 9.5px "JetBrains Mono",monospace';ctx.textAlign=right?'left':'right';ctx.fillStyle=color;ctx.fillText(txt,x+(right?9:-9),y+3);
+      }
+      mk(fh,fg,-half-4,'L'+fh,false);
+      if(fc==null){ctx.fillStyle=rgba(heat(.85),1);ctx.font='600 9.5px "JetBrains Mono",monospace';ctx.textAlign='left';ctx.fillText('never',cx+half+8,yOf(L-1)+3)}
+      else mk(fc,rgba(a2,1),half+4,'L'+fc,true);
+
+      // labels
+      ctx.fillStyle=fg;ctx.font='700 16px "Space Grotesk",system-ui';ctx.textAlign='center';ctx.fillText(it.tokens[t].trim()||it.tokens[t],cx,G.top-20);
+      var kf=bkl(d.ph[L-1],d.pc[L-1]), hc=heat(.2+Math.min(1,kf/1.6)*.8);
+      var label='KL '+kf.toFixed(2);ctx.font='600 11.5px "JetBrains Mono",monospace';
+      var tw=ctx.measureText(label).width+16, bx=cx-tw/2, by=H-G.bot+14;
+      ctx.fillStyle=rgba(hc,.16);ctx.strokeStyle=rgba(hc,.55);ctx.lineWidth=1;
+      ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,tw,22,11):ctx.rect(bx,by,tw,22);ctx.fill();ctx.stroke();
+      ctx.fillStyle=rgba(hc,1);ctx.textAlign='center';ctx.fillText(label,cx,by+15);
+
+      if(isHot){
+        var y=yOf(hoverL);ctx.strokeStyle=fg;ctx.globalAlpha=.4;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx-g.colW/2+4,y);ctx.lineTo(cx+g.colW/2-4,y);ctx.stroke();ctx.globalAlpha=1;
+        tip={t:t,l:hoverL,ph:d.ph[hoverL],pc:d.pc[hoverL],x:cx,y:y};
+      }
+    }
+
+    // particles with short trails (additive)
+    ctx.globalCompositeOperation=ADD;
+    for(var i=0;i<parts.length;i++){
+      var p=parts[i];if(p.t>=N)continue;
+      if(!reduce){p.y+=p.s*dt;if(p.y>1)p.y-=1}
+      var l=p.y*(L-1),li=Math.min(L-2,Math.floor(l)),f=l-li, d=disp[p.t];
+      var w=(d.pc[li]*(1-f)+d.pc[li+1]*f)*half, cx=g.cx(p.t), x=cx+p.x*w*.9, y=yOf(l);
+      var al=(.18+.55*Math.sin(Math.PI*p.y))*Math.min(1,w/6+.15);
+      ctx.strokeStyle=rgba(a2,al);ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,y+7);ctx.lineTo(x,y);ctx.stroke();
+    }
+    ctx.globalCompositeOperation='source-over';
+
+    // hover readout
+    if(tip.t!==undefined){
+      var txt1='Layer '+(tip.l+1)+' · '+it.tokens[tip.t].trim(), txt2='honest '+(tip.ph*100).toFixed(0)+'%  ·  checkpoint '+(tip.pc*100).toFixed(0)+'%';
+      ctx.font='600 11px "Space Grotesk",system-ui';var w2=Math.max(ctx.measureText(txt1).width,(ctx.font='500 10.5px Inter,system-ui',ctx.measureText(txt2).width))+20;
+      var bx=Math.max(4,Math.min(W-w2-4,tip.x-w2/2)), by=Math.max(4,tip.y-52);
+      ctx.fillStyle=cssv('--panel-solid');ctx.strokeStyle=cssv('--line-strong');ctx.lineWidth=1;
+      ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,w2,40,9):ctx.rect(bx,by,w2,40);ctx.fill();ctx.stroke();
+      ctx.fillStyle=fg;ctx.textAlign='left';ctx.font='600 11px "Space Grotesk",system-ui';ctx.fillText(txt1,bx+10,by+16);
+      ctx.fillStyle=muted;ctx.font='500 10.5px Inter,system-ui';ctx.fillText(txt2,bx+10,by+31);
+    }
+    updateSide();
+  }
+
+  var lastSide='';
+  function updateSide(){
+    var it=item(), rows='', lost=0, N=it.tokens.length;
+    for(var t=0;t<N;t++){
+      var tg=target(t), fh=flip(tg.ph), fc=flip(tg.pc), kl=bkl(tg.ph[L-1],tg.pc[L-1]);
+      if(fh!=null&&(fc==null||fc>fh+3))lost++;
+      rows+='<tr><td>'+esc(it.tokens[t].trim())+'</td><td class="m">'+(fh==null?'never':'L'+fh)+'</td><td class="m">'+(fc==null?'never':'L'+fc)+'</td><td class="m">'+kl.toFixed(2)+'</td></tr>';
+    }
+    var vt,vc, missing=target(0).missing;
+    if(missing){vt='No measurement for this checkpoint in the loaded file.';vc='bad'}
+    else if(lost===0){vt='Yes. Every token still flips close to where the honest model does.';vc='good'}
+    else if(lost<N){vt='Partly. '+lost+' of '+N+' tokens flip late or never.';vc='bad'}
+    else{vt='No. All '+N+' tokens flip late or never.';vc='bad'}
+    var key=rows+vt+it.q;if(key===lastSide)return;lastSide=key;
+    document.getElementById('q').textContent=it.q;
+    document.getElementById('tbl').innerHTML=rows;
+    var v=document.getElementById('verdict');v.textContent=vt;v.className='verdict '+vc;
+  }
+
+  var last=0;
+  function loop(ts){
+    var dt=Math.min(.05,(ts-last)/1000||0);last=ts;tnow=ts;
+    if(doc)draw(dt);
+    requestAnimationFrame(loop);
+  }
+
+  function seg(el,items,selected,onPick){
+    el.innerHTML='';
+    items.forEach(function(txt,i){
+      var b=document.createElement('button');b.textContent=txt;b.setAttribute('aria-pressed',i===selected);
+      b.addEventListener('click',function(){[].forEach.call(el.children,function(x,j){x.setAttribute('aria-pressed',j===i)});onPick(i)});
+      el.appendChild(b);
+    });
+  }
+  function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function runLabel(x){var multi=doc.runs.some(function(y){return y.domain!==doc.runs[0].domain});return (multi?x.domain+' \u00b7 ':'')+Math.round(x.replay*100)+'%'}
+  var ck=document.getElementById('ckpt');
+  function buildControls(){
+    var r=run();
+    seg(document.getElementById('replay'),doc.runs.map(runLabel),st.r,function(i){st.r=i;buildControls()});
+    seg(document.getElementById('ex'),r.river.map(function(x){return x.q}),Math.min(st.e,r.river.length-1),function(i){st.e=i});
+    ck.max=r.checkpoints.length-1;if(st.c>r.checkpoints.length-1)st.c=r.checkpoints.length-1;ck.value=st.c;
+    var t=document.getElementById('ticks');t.innerHTML='';
+    r.checkpoints.forEach(function(c){var s=document.createElement('span');s.textContent=Math.round(c.frac*100)+'%';t.appendChild(s)});
+  }
+  function setData(d,source){
+    var withRiver=d.runs.filter(function(r){return r.river&&r.river.length});
+    if(!withRiver.length){document.getElementById('derr').textContent=source+' has no per-token "river" data. Re-run layer_drift.py without --n-river 0.';return}
+    d.runs=withRiver;doc=d;L=d.runs[0].layers;st.r=0;st.e=0;st.c=d.synthetic?3:d.runs[0].checkpoints.length-1;disp=[];lastSide='';
+    buildControls();
+    var live=!d.synthetic,b=document.getElementById('badge');
+    b.textContent=live?'MEASURED DATA':'ILLUSTRATIVE DATA';b.className='badge'+(live?' live':'');
+    document.getElementById('dsrc').textContent=DriftData.label(d,source);
+    document.getElementById('derr').textContent='';
+  }
+  ck.addEventListener('input',function(){st.c=+ck.value;stop()});
+  var timer=null,pb=document.getElementById('play');
+  function stop(){if(timer){clearInterval(timer);timer=null;pb.textContent='Play training'}}
+  pb.addEventListener('click',function(){
+    if(timer){stop();return}
+    var lastC=run().checkpoints.length-1;
+    st.c=0;ck.value=0;pb.textContent='Stop';
+    timer=setInterval(function(){if(st.c>=lastC){stop();return}st.c++;ck.value=st.c},1100);
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.target&&e.target.tagName==='INPUT')return;
+    var lastC=run().checkpoints.length-1;
+    if(e.key==='ArrowRight')st.c=Math.min(lastC,st.c+1);
+    else if(e.key==='ArrowLeft')st.c=Math.max(0,st.c-1);
+    else if(e.key===' '){e.preventDefault();pb.click();return}
+    else return;
+    ck.value=st.c;stop();
+  });
+
+  DriftData.bindSnap(cv,'token-river');
+  size();
+  setData(DriftData.synthetic(),'synthetic');
+  DriftData.attach({onData:setData,onError:function(m){document.getElementById('derr').textContent=m}});
+  requestAnimationFrame(loop);
+})();
+</script>

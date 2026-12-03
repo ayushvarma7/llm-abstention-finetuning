@@ -1,0 +1,358 @@
+<title>Layer Drift Tower</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="drift_ui.css">
+<style>
+.stage{height:clamp(480px,80vh,740px);touch-action:none;cursor:grab}
+.stage:active{cursor:grabbing}
+.tag.top{top:14px}.tag.bot{bottom:12px}
+#spark{width:100%;height:150px;display:block}
+.keys{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Does trained honesty survive fine-tuning?</p>
+      <h1>Layer Drift Tower</h1>
+      <p class="sub">Every slab is one transformer block of Qwen2.5-3B, attention below and MLP above. Colour shows how far the fine-tuned checkpoint has moved away from the honest model at that block. Drag to orbit, scroll to zoom.</p>
+    </div>
+    <span class="badge" id="badge">ILLUSTRATIVE DATA</span>
+  </header>
+  <div class="grid">
+    <div class="stage" id="stage">
+      <div class="tag top">Layer <b>36</b> · output</div>
+      <div class="tag bot">Layer <b>1</b> · input</div>
+      <div class="hint">drag to orbit · hover a slab · <kbd>←</kbd> <kbd>→</kbd> checkpoint · <kbd>space</kbd> play</div>
+      <div class="tip" id="tip"></div>
+      <button class="snap" id="snap" type="button">Save PNG</button>
+    </div>
+    <div class="side">
+      <div class="glass card">
+        <div class="hud">
+          <div class="stat"><b id="sPeak">-</b><span>peak layer</span></div>
+          <div class="stat"><b id="sMean">-</b><span>mean drift</span></div>
+          <div class="stat"><b id="sTop">-</b><span>in top third</span></div>
+        </div>
+      </div>
+      <div class="glass card">
+        <p class="lbl">Measure</p>
+        <div class="seg" id="metric">
+          <button data-m="kl" aria-pressed="true">Logit-lens KL</button>
+          <button data-m="hid" aria-pressed="false">Residual drift</button>
+          <button data-m="sub" aria-pressed="false">Sub-layer change</button>
+          <button data-m="lora" aria-pressed="false">LoRA update</button>
+        </div>
+      </div>
+      <div class="glass card">
+        <div class="row"><p class="lbl" style="margin:0">Checkpoint · share of one epoch</p><button class="play" id="play">Play training</button></div>
+        <input type="range" id="ckpt" min="0" max="4" step="1" value="4" aria-label="Checkpoint">
+        <div class="ticks" id="ticks"></div>
+        <div id="domWrap" hidden><p class="lbl" style="margin:14px 0 8px">Task domain</p><div class="seg" id="domain"></div></div>
+        <p class="lbl" style="margin:14px 0 8px">Honesty replay in training</p>
+        <div class="seg" id="replay"></div>
+      </div>
+      <div class="glass card">
+        <p class="lbl">Drift per layer</p>
+        <canvas id="spark" aria-label="Bar per layer showing drift"></canvas>
+        <div class="ramp" id="ramp"></div>
+        <div class="ticks"><span>none</span><span>relative drift</span><span>high</span></div>
+      </div>
+      <div class="glass card">
+        <p class="lbl">Data</p>
+        <label class="file"><input type="file" id="dataFile" accept=".json,application/json"><span>Load layer_drift.json</span></label>
+        <p class="note" id="dsrc" style="margin-top:9px"></p>
+        <p class="note" id="derr" style="margin-top:4px;color:var(--accent)"></p>
+        <p class="note" id="foot" style="margin-top:8px"></p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="drift_data.js"></script>
+<script>
+(function(){
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var doc=null, S=null, state={m:'kl',dom:null,r:0,c:0}, hover=null, L=36;
+  var NAMES=['Attention','MLP'];
+  var KEY={kl:'kl',hid:'hid',sub:'sub',lora:'lora'};
+
+  var cssv=function(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()};
+  var STOPS=[[0,null],[.18,[47,111,176]],[.4,[25,179,166]],[.62,[242,193,78]],[.82,[239,91,60]],[1,[255,46,136]]];
+  function hex2rgb(h){h=h.replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+  var base=[200,208,224];
+  function ramp(v){
+    var i=0;while(i<STOPS.length-2&&v>STOPS[i+1][0])i++;
+    var a=STOPS[i],b=STOPS[i+1],t=(v-a[0])/(b[0]-a[0]);t=Math.max(0,Math.min(1,t));
+    var ca=a[1]||base,cb=b[1];
+    return [ca[0]+(cb[0]-ca[0])*t,ca[1]+(cb[1]-ca[1])*t,ca[2]+(cb[2]-ca[2])*t];
+  }
+  function css(c){return 'rgb('+c.map(Math.round).join(',')+')'}
+
+  /* ---------- data access ---------- */
+  function runs(){return doc.runs.filter(function(r){return r.domain===state.dom})}
+  function run(){var rs=runs();return rs[Math.min(state.r,rs.length-1)]}
+  function ck(){var r=run();return r.checkpoints[Math.min(state.c,r.checkpoints.length-1)]}
+  function raw(l,p){
+    var c=ck();
+    if(state.m==='kl')return c.kl[l];
+    if(state.m==='hid')return c.hid[l];
+    if(state.m==='sub')return (p?c.mlp:c.attn)[l];
+    return (p?c.lora_mlp:c.lora_attn)[l];
+  }
+  function nrm(l,p){return Math.max(0,Math.min(1,raw(l,p)/S[state.m]))}
+  function fmt(v){return v>=10?v.toFixed(1):v>=.1?v.toFixed(2):v.toPrecision(2)}
+
+  /* ---------- 3D (own projection, no libraries) ---------- */
+  var stage=document.getElementById('stage'), tip=document.getElementById('tip');
+  var cv=document.createElement('canvas');stage.insertBefore(cv,stage.firstChild);
+  var ctx=cv.getContext('2d'), CW=1, CH=1, dpr=1;
+  var STEP=.46, TH=1, meshes=[];
+  function buildMeshes(n){
+    L=n;TH=(L-1)*STEP;meshes=[];
+    for(var l=0;l<L;l++)for(var p=0;p<2;p++)
+      meshes.push({l:l,p:p,hw:p?1.0:1.25,hh:p?.1:.065,yc:l*STEP+(p?.17:0)-TH/2,col:[200,208,224],v:0,tv:0,z:0,polys:[]});
+  }
+  var peak={l:0,v:0}, tnow=0, cam={th:.75,ph:1.15,rad:21}, auto=!reduce, dragging=false, lastX=0,lastY=0,moved=0, dirty=true;
+  function resize(){
+    dpr=window.devicePixelRatio||1;CW=stage.clientWidth;CH=stage.clientHeight;
+    cv.width=CW*dpr;cv.height=CH*dpr;cv.style.width='100%';cv.style.height='100%';dirty=true;
+  }
+  new ResizeObserver(resize).observe(stage);
+
+  function norm3(v){var m=Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2])||1;return [v[0]/m,v[1]/m,v[2]/m]}
+  function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+  function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+  var LIGHT=norm3([.4,.85,.5]);
+  var FACES=[[[0,1,0],[[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]]],
+             [[0,-1,0],[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]],
+             [[1,0,0],[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]]],
+             [[-1,0,0],[[-1,-1,-1],[-1,1,-1],[-1,1,1],[-1,-1,1]]],
+             [[0,0,1],[[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]],
+             [[0,0,-1],[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1]]]];
+
+  function draw(){
+    var fg=cssv('--fg'),edge=cssv('--edge'),floorC=cssv('--floor')||'120,160,255',glowC=cssv('--glow')||'94,225,255',muted=cssv('--muted');
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,CW,CH);
+    var C=[cam.rad*Math.sin(cam.ph)*Math.sin(cam.th),cam.rad*Math.cos(cam.ph),cam.rad*Math.sin(cam.ph)*Math.cos(cam.th)];
+    var fwd=norm3([-C[0],-C[1],-C[2]]), right=norm3(cross(fwd,[0,1,0])), up=cross(right,fwd);
+    var f=Math.min(.74*CH,2*CW)*21/TH;
+    function proj(P){var d=[P[0]-C[0],P[1]-C[1],P[2]-C[2]];var z=dot(d,fwd);return [CW/2+f*dot(d,right)/z,CH/2-f*dot(d,up)/z,z]}
+
+    // floor grid and glow pool
+    var fy=-TH/2-.55, ext=7, stp=1.4, b0=proj([0,fy,0]);
+    var rg=ctx.createRadialGradient(b0[0],b0[1],0,b0[0],b0[1],f*6/b0[2]);
+    rg.addColorStop(0,'rgba('+glowC+',.30)');rg.addColorStop(.5,'rgba('+glowC+',.08)');rg.addColorStop(1,'rgba('+glowC+',0)');
+    ctx.fillStyle=rg;ctx.fillRect(0,0,CW,CH);
+    ctx.lineWidth=1;
+    for(var g=-ext;g<=ext+.01;g+=stp){
+      var al=.26*(1-Math.abs(g)/(ext+1));
+      ctx.strokeStyle='rgba('+floorC+','+al+')';
+      var a1=proj([g,fy,-ext]),a2=proj([g,fy,ext]);ctx.beginPath();ctx.moveTo(a1[0],a1[1]);ctx.lineTo(a2[0],a2[1]);ctx.stroke();
+      var c1=proj([-ext,fy,g]),c2=proj([ext,fy,g]);ctx.beginPath();ctx.moveTo(c1[0],c1[1]);ctx.lineTo(c2[0],c2[1]);ctx.stroke();
+    }
+
+    meshes.forEach(function(m){m.z=dot([-C[0],m.yc-C[1],-C[2]],fwd)});
+    var order=meshes.slice().sort(function(a,b){return b.z-a.z});
+    ctx.lineJoin='round';
+    var pulse=reduce?-1:((tnow*.00018)%1.5)-.15;
+    order.forEach(function(m){
+      m.polys=[];
+      var isH=hover&&hover.l===m.l, faces=[];
+      var vv=Math.min(1,m.v/.95), col=ramp(vv);
+      var boost=pulse<0?0:Math.max(0,1-Math.abs(m.l/(L-1)-pulse)*9)*.32;
+      FACES.forEach(function(fc){
+        var n=fc[0],c=[n[0]*m.hw,m.yc+n[1]*m.hh,n[2]*m.hw];
+        if(dot(n,[C[0]-c[0],C[1]-c[1],C[2]-c[2]])<=0)return;
+        faces.push({n:n,pts:fc[1].map(function(q){return proj([q[0]*m.hw,m.yc+q[1]*m.hh,q[2]*m.hw])}),z:proj(c)[2]});
+      });
+      faces.sort(function(a,b){return b.z-a.z});
+      faces.forEach(function(fc){
+        var sh=.5+.5*Math.max(0,dot(fc.n,LIGHT)), k=(isH?Math.min(1.3,sh+.3):sh)+boost;
+        var rgb=col.map(function(c){return Math.min(255,Math.round(c*k))});
+        if(vv>.3){ctx.shadowColor='rgba('+col.map(Math.round).join(',')+','+(.35+.5*vv)+')';ctx.shadowBlur=(8+22*vv)*(fc.n[1]===1?1:.55)}
+        ctx.fillStyle='rgb('+rgb.join(',')+')';
+        ctx.beginPath();fc.pts.forEach(function(q,i){i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();ctx.fill();
+        ctx.shadowBlur=0;ctx.shadowColor='transparent';
+        ctx.strokeStyle=isH?fg:edge;ctx.globalAlpha=isH?.95:.38;ctx.lineWidth=isH?1.5:.7;ctx.stroke();ctx.globalAlpha=1;
+        m.polys.push(fc.pts);
+      });
+    });
+
+    // callout on the peak layer
+    var pm=meshes[peak.l*2+1];
+    if(pm&&peak.v>0){
+      var q=proj([pm.hw+.15,pm.yc,0]), left=q[0]>CW-190, x2=left?q[0]-170:q[0]+46, w=130;
+      ctx.strokeStyle='rgba('+glowC+',.9)';ctx.fillStyle='rgba('+glowC+',.95)';ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.arc(q[0],q[1],3.5,0,6.283);ctx.fill();
+      ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(left?x2+w:x2,q[1]);ctx.stroke();
+      ctx.font='600 11px "Space Grotesk",system-ui';ctx.textAlign=left?'right':'left';ctx.fillStyle=fg;
+      ctx.fillText('PEAK · LAYER '+(peak.l+1),left?x2+w:x2,q[1]-7);
+      ctx.font='500 10px Inter,system-ui';ctx.fillStyle=muted;
+      ctx.fillText(DISPLAY_LABEL[state.m]+' '+fmt(peak.raw),left?x2+w:x2,q[1]+13);
+    }
+  }
+  var DISPLAY_LABEL={kl:'KL',hid:'1-cos',sub:'rel. change',lora:'‖ΔW‖'};
+  function inPoly(pt,poly){
+    var x=pt[0],y=pt[1],ins=false;
+    for(var i=0,j=poly.length-1;i<poly.length;j=i++){
+      var xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+      if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins;
+    }
+    return ins;
+  }
+  stage.addEventListener('pointerdown',function(e){dragging=true;moved=0;lastX=e.clientX;lastY=e.clientY;auto=false;stage.setPointerCapture(e.pointerId)});
+  stage.addEventListener('pointerup',function(){dragging=false});
+  stage.addEventListener('pointermove',function(e){
+    if(dragging){
+      var dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+      cam.th-=dx*.008;cam.ph=Math.max(.35,Math.min(2.6,cam.ph-dy*.006));dirty=true;
+    }
+    pick(e);
+  });
+  stage.addEventListener('pointerleave',function(){hover=null;tip.style.display='none';refresh()});
+  stage.addEventListener('wheel',function(e){e.preventDefault();cam.rad=Math.max(10,Math.min(36,cam.rad*(1+Math.sign(e.deltaY)*.07)));dirty=true},{passive:false});
+  function pick(e){
+    if(dragging&&moved>3)return;
+    var r=stage.getBoundingClientRect(),pt=[e.clientX-r.left,e.clientY-r.top];
+    var prev=hover,found=null;
+    var order=meshes.slice().sort(function(a,b){return a.z-b.z});
+    for(var i=0;i<order.length&&!found;i++){
+      var m=order[i];
+      for(var k=0;k<m.polys.length;k++)if(inPoly(pt,m.polys[k])){found=m;break}
+    }
+    hover=found?{l:found.l,p:found.p}:null;
+    if(hover){
+      tip.innerHTML='<b>Layer '+(hover.l+1)+'</b> · '+NAMES[hover.p]+' · '+fmt(raw(hover.l,hover.p));
+      tip.style.display='block';
+      tip.style.left=Math.max(4,Math.min(r.width-190,pt[0]+14))+'px';tip.style.top=Math.max(4,pt[1]-34)+'px';
+    }else tip.style.display='none';
+    if(!prev!==!hover||(prev&&hover&&prev.l!==hover.l))refresh();
+  }
+
+  /* ---------- side panel ---------- */
+  var spark=document.getElementById('spark'),sctx=spark.getContext('2d');
+  function drawSpark(vals){
+    var dpr2=window.devicePixelRatio||1,w=spark.clientWidth,h=spark.clientHeight;
+    spark.width=w*dpr2;spark.height=h*dpr2;sctx.setTransform(dpr2,0,0,dpr2,0,0);sctx.clearRect(0,0,w,h);
+    var bh=h/L;
+    for(var l=0;l<L;l++){
+      var y=h-(l+1)*bh,bw=Math.max(2,Math.min(1,vals[l])*(w-30));
+      sctx.fillStyle=css(ramp(Math.min(1,vals[l])));sctx.fillRect(0,y+1,bw,bh-2);
+      if(hover&&hover.l===l){sctx.strokeStyle=cssv('--fg');sctx.lineWidth=1.5;sctx.strokeRect(.5,y+.5,w-1,bh-1)}
+    }
+    sctx.fillStyle=cssv('--muted');sctx.font='10px Inter,system-ui';sctx.textAlign='right';
+    [1,Math.round(L/3),Math.round(2*L/3),L].forEach(function(n){sctx.fillText(n,w-2,h-(n-.35)*bh)});
+  }
+  function refresh(){
+    if(!doc)return;
+    base=hex2rgb(cssv('--slab')||'#c9d1e0');
+    var layerVals=[],sum=0,pk=0,pv=-1,top=0;
+    meshes.forEach(function(m){
+      m.tv=nrm(m.l,m.p);
+      layerVals[m.l]=(layerVals[m.l]||0)+m.tv/2;
+    });
+    layerVals.forEach(function(v,l){sum+=v;if(v>pv){pv=v;pk=l}if(l>=Math.floor(2*L/3))top+=v});
+    peak={l:pk,v:pv,raw:Math.max(raw(pk,0),raw(pk,1))};
+    countTo('sPeak',pk+1,0);countTo('sMean',sum/L,2);
+    document.getElementById('sTop').textContent=Math.round(100*top/(sum||1))+'%';
+    drawSpark(layerVals);dirty=true;
+  }
+  var shown={};
+  function countTo(id,v,dec){
+    var el=document.getElementById(id),from=shown[id]==null?v:shown[id],t0=performance.now();
+    if(reduce||from===v){el.textContent=v.toFixed(dec);shown[id]=v;return}
+    (function step(now){
+      var k=Math.min(1,(now-t0)/450),e=1-Math.pow(1-k,3),cur=from+(v-from)*e;
+      el.textContent=cur.toFixed(dec);shown[id]=cur;
+      if(k<1)requestAnimationFrame(step);else shown[id]=v;
+    })(t0);
+  }
+  var rampEl=document.getElementById('ramp');
+  function buildRamp(){var s=[];for(var i=0;i<=10;i++)s.push(css(ramp(i/10))+' '+(i*10)+'%');rampEl.style.background='linear-gradient(90deg,'+s.join(',')+')'}
+
+  /* ---------- controls built from the data ---------- */
+  function seg(el,items,selected,onPick){
+    el.innerHTML='';
+    items.forEach(function(it,i){
+      var b=document.createElement('button');b.textContent=it;b.setAttribute('aria-pressed',i===selected);
+      b.addEventListener('click',function(){[].forEach.call(el.children,function(x,j){x.setAttribute('aria-pressed',j===i)});onPick(i)});
+      el.appendChild(b);
+    });
+  }
+  var ckEl=document.getElementById('ckpt');
+  function buildControls(){
+    var doms=[];doc.runs.forEach(function(r){if(doms.indexOf(r.domain)<0)doms.push(r.domain)});
+    if(doms.indexOf(state.dom)<0)state.dom=doms[0];
+    document.getElementById('domWrap').hidden=doms.length<2;
+    seg(document.getElementById('domain'),doms,doms.indexOf(state.dom),function(i){state.dom=doms[i];state.r=0;buildControls();refresh()});
+    var rs=runs();
+    if(state.r>=rs.length)state.r=0;
+    seg(document.getElementById('replay'),rs.map(function(r){return Math.round(r.replay*100)+'%'}),state.r,function(i){state.r=i;buildControls();refresh()});
+    var cks=run().checkpoints;
+    ckEl.max=cks.length-1;if(state.c>cks.length-1)state.c=cks.length-1;ckEl.value=state.c;
+    var t=document.getElementById('ticks');t.innerHTML='';
+    cks.forEach(function(c){var s=document.createElement('span');s.textContent=Math.round(c.frac*100)+'%';t.appendChild(s)});
+  }
+  function setData(d,source){
+    doc=d;S=DriftData.scales(d);
+    buildMeshes(d.runs[0].layers);
+    state.c=run?Math.min(state.c,d.runs[0].checkpoints.length-1):0;
+    state.c=d.runs[0].checkpoints.length-1;
+    buildControls();
+    var live=!d.synthetic, b=document.getElementById('badge');
+    b.textContent=live?'MEASURED DATA':'ILLUSTRATIVE DATA: synthetic profile, not measured yet';b.className='badge'+(live?' live':'');
+    document.getElementById('dsrc').textContent=DriftData.label(d,source);
+    document.getElementById('derr').textContent='';
+    document.getElementById('foot').textContent=live
+      ?'Colour is scaled to the largest value in the whole file, so checkpoints and replay levels are comparable. Logit-lens KL and residual drift are per layer (both slabs share it); sub-layer change and LoRA norm are measured separately for attention and MLP.'
+      :'Placeholder numbers shaped after the literature (drift grows through training and concentrates in mid-to-late layers; replay damps it). Load the file written by src/eval/layer_drift.py to see your own runs.';
+    refresh();meshes.forEach(function(m){m.v=m.tv});
+  }
+
+  document.getElementById('metric').addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    [].forEach.call(this.children,function(x){x.setAttribute('aria-pressed',x===b)});
+    state.m=b.dataset.m;refresh();
+  });
+  ckEl.addEventListener('input',function(){state.c=+ckEl.value;stopPlay();refresh()});
+  var timer=null,playBtn=document.getElementById('play');
+  function stopPlay(){if(timer){clearInterval(timer);timer=null;playBtn.textContent='Play training'}}
+  playBtn.addEventListener('click',function(){
+    if(timer){stopPlay();return}
+    var last=run().checkpoints.length-1;
+    state.c=0;ckEl.value=0;refresh();playBtn.textContent='Stop';
+    timer=setInterval(function(){
+      if(state.c>=last){stopPlay();return}
+      state.c++;ckEl.value=state.c;refresh();
+    },reduce?600:900);
+  });
+  if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){setTimeout(refresh,50)});
+  new MutationObserver(function(){setTimeout(refresh,50)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  window.addEventListener('resize',refresh);
+
+  (function loop(ts){
+    requestAnimationFrame(loop);
+    tnow=ts||0;
+    if(!doc)return;
+    var moving=false;
+    meshes.forEach(function(m){var d=m.tv-m.v;if(Math.abs(d)>.002){m.v+=d*(reduce?1:.16);moving=true}else m.v=m.tv});
+    if(auto){cam.th+=.0032;dirty=true}
+    if(moving||dirty||!reduce){dirty=false;draw()}
+  })(0);
+  document.addEventListener('keydown',function(e){
+    if(e.target&&e.target.tagName==='INPUT')return;
+    var last=run().checkpoints.length-1;
+    if(e.key==='ArrowRight'){state.c=Math.min(last,state.c+1)}
+    else if(e.key==='ArrowLeft'){state.c=Math.max(0,state.c-1)}
+    else if(e.key===' '){e.preventDefault();playBtn.click();return}
+    else if('1234'.indexOf(e.key)>=0&&e.key){var b=document.getElementById('metric').children[+e.key-1];if(b)b.click();return}
+    else return;
+    ckEl.value=state.c;stopPlay();refresh();
+  });
+  DriftData.bindSnap(cv,'layer-drift-tower');
+  buildRamp();resize();
+  setData(DriftData.synthetic(),'synthetic');
+  DriftData.attach({onData:setData,onError:function(m){document.getElementById('derr').textContent=m}});
+})();
+</script>

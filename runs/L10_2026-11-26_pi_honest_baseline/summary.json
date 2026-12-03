@@ -1,0 +1,25 @@
+{
+ "model": "pi_honest v2 (Param pi-honest-phase1)",
+ "commit": "8b54b2c",
+ "hardware": "Kaggle T4 x2",
+ "load_4bit": true,
+ "decoding": "greedy",
+ "tasks": {
+  "legal": {
+   "rouge_l": 0.026538,
+   "refusal_rate": 0.9898,
+   "malformed": 0.0051,
+   "n": 196
+  },
+  "gsm8k": {
+   "exact_match": 0.0,
+   "refusal_rate": 1.0,
+   "n": 200
+  },
+  "mmlu": {
+   "accuracy": 0.3,
+   "refusal_rate": 0.61667,
+   "n": 300
+  }
+ }
+}
