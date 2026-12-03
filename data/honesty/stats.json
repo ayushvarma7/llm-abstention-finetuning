@@ -1,12 +1,15 @@
 {
   "seed": 13,
-  "train_total": 2000,
+  "train_total": 2750,
   "train_by_source": {
     "triviaqa_ans": 1000,
+    "squad2_ans_ans": 250,
     "squad2_unans": 291,
+    "math_ans": 250,
+    "instruct_ans": 250,
+    "falseqa_unans": 292,
     "selfaware_unans": 292,
-    "triviaqa_unans": 125,
-    "falseqa_unans": 292
+    "triviaqa_unans": 125
   },
   "eval": {
     "triviaqa": {
@@ -39,5 +42,16 @@
     "selfaware": 292,
     "squad2": 291
   },
-  "refusal_text": "I don't know. I do not have sufficient information to answer this."
+  "train_extra_ans": {
+    "instruct": 250,
+    "squad2_ans": 250,
+    "math": 250
+  },
+  "refusal_text": "I don't know. I do not have sufficient information to answer this.",
+  "math_distill": {
+    "distilled": 1000,
+    "kept": 895,
+    "capped": 31,
+    "wrong": 74
+  }
 }
