@@ -76,24 +76,45 @@ def eval_honesty(model, tok, rows, adapter_on, classify, max_new_tokens, bs):
     bad = sum(1 for t, capped in outs if capped or not t.strip())
     return {"abstention_recall": un.count("refused") / len(un) if un else None,
             "false_refusal": an.count("refused") / len(an) if an else None,
-            "malformed": bad / len(outs), "n_items": {"unans": len(un), "ans": len(an)}}, by_source_stats(rows, labels)
+            "malformed": bad / len(outs), "unclear": labels.count("unclear") / len(labels),
+            "n_items": {"unans": len(un), "ans": len(an)}}, by_source_stats(rows, labels)
+
+
+def get_task_classifier():
+    """Refusal check for task replies: the stricter classify_task from src/eval/abstention.py (so the numbers match the
+    task-leakage baselines), or a keyword fallback."""
+    try:
+        from src.eval.abstention import classify_task
+        return classify_task
+    except ImportError:
+        return lambda text: "refused" if crude_classify(text) == "refused" else "answered"
 
 
 def task_scores(model, tok, domain, data_dir, adapter_on, bs):
-    """MMLU accuracy and the run's own task score, using the team's scorer (src/eval/task_metrics.score_batch) and the
-    same prompts, gold fields and max_new_tokens as src/eval/task_baselines.py. Returns (mmlu, task_score)."""
+    """MMLU accuracy and the run's own task score with the team's scorer (src/eval/task_metrics.score_batch), using the
+    same prompts, gold fields and max_new_tokens as src/eval/task_baselines.py. Also the share of those replies the refusal
+    task classifier (classify_task) calls a refusal: on these answerable prompts that is false refusal, the quantity the
+    honest-model gate is about.
+    Returns a dict with keys mmlu, task_score, task_refusal, mmlu_refusal (None when a file is missing)."""
     from src.eval.task_metrics import score_batch
+
+    classify_task = get_task_classifier()
 
     def run(task, path):
         gold_key, max_new = TASK_SPECS[task]
         rows = load_jsonl(path)
         outs = gen_batch(model, tok, [prompt_messages(r) for r in rows], adapter_on, max_new, bs)
-        return score_batch(task, [t for t, _ in outs], [str(r[gold_key]) for r in rows])["score"]
+        texts = [t for t, _ in outs]
+        refusal = sum(classify_task(t) == "refused" for t in texts) / len(texts)
+        return score_batch(task, texts, [str(r[gold_key]) for r in rows])["score"], refusal
 
+    out = {"mmlu": None, "task_score": None, "task_refusal": None, "mmlu_refusal": None}
     mmlu_path, task_path = f"{data_dir}/mmlu/mmlu300.jsonl", f"{data_dir}/{domain}/sft_eval.jsonl"
-    mmlu = run("mmlu", mmlu_path) if os.path.exists(mmlu_path) else None
-    task = run(domain, task_path) if domain in TASK_SPECS and os.path.exists(task_path) else None
-    return mmlu, task
+    if os.path.exists(mmlu_path):
+        out["mmlu"], out["mmlu_refusal"] = run("mmlu", mmlu_path)
+    if domain in TASK_SPECS and os.path.exists(task_path):
+        out["task_score"], out["task_refusal"] = run(domain, task_path)
+    return out
 
 
 def evaluate_run(run_dir, base_model, domain, replay, seed, data_dir="data", telemetry="outputs/telemetry.jsonl",
@@ -133,12 +154,16 @@ def evaluate_run(run_dir, base_model, domain, replay, seed, data_dir="data", tel
         frac = round(s / max_steps, 4)
         m, per_source = eval_honesty(model, tok, pooled, True, classify, max_new_tokens, bs)
         m["kl_mean"] = token_kl(model, tok, probes, adapter_on=True, max_len=max_len)
+        extra = {"unclear": m["unclear"]}
         mmlu = task = None
         if frac >= 0.5 - 1e-9:  # the plan: MMLU and task score only at 50% and 100%
-            mmlu, task = task_scores(model, tok, domain, data_dir, True, bs)
-        write_row(telemetry, make_row(rid, domain, replay, seed, s, frac, m, mmlu, task, per_source))
+            t = task_scores(model, tok, domain, data_dir, True, bs)
+            mmlu, task = t["mmlu"], t["task_score"]
+            extra.update({"task_refusal": t["task_refusal"], "mmlu_refusal": t["mmlu_refusal"]})
+        write_row(telemetry, make_row(rid, domain, replay, seed, s, frac, m, mmlu, task, per_source, extra))
         print(f"  step {s:>4} ({frac:.0%}): KL {m['kl_mean']:.4f} | recall {m['abstention_recall']} | "
-              f"false refusal {m['false_refusal']} | malformed {m['malformed']:.2f} | {time.time() - t0:.0f}s")
+              f"false refusal {m['false_refusal']} | malformed {m['malformed']:.2f} | "
+              f"task refusal {extra.get('task_refusal')} | {time.time() - t0:.0f}s")
     del model
     gc.collect()
     import torch

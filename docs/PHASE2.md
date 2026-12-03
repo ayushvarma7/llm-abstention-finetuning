@@ -31,7 +31,8 @@ Rerun the same command after a timeout: it resumes, then skips checkpoints alrea
 - Reads `src/common.py` (`BASE_MODEL_ID`, `SYSTEM_PROMPT`, `REFUSAL_TEXT`); `FRACS` defaults to 5/12/25/50/100%.
 - Data: `data/{legal,gsm8k}/sft_train.jsonl` and `sft_eval.jsonl`; KL prompts from `data/legal/sft_kl_prompts.jsonl` and `data/gsm8k/kl_prompts.jsonl` (legal also has a stage-1 `kl_prompts.jsonl` without summaries, which is skipped).
 - Task and MMLU scores use `task_metrics.score_batch` with the same gold fields and `max_new_tokens` as `task_baselines.py` (legal 320, GSM8K 512, MMLU 64), only at the 50% and 100% checkpoints. Compare against the **4-bit** baseline (legal 0.225, GSM8K 0.835, MMLU 0.633), because Phase 2 runs in 4-bit.
-- Telemetry rows follow `docs/WORK_SPLIT.md`, plus an extra `by_source` field.
+- Telemetry rows follow `docs/WORK_SPLIT.md`, plus extra fields: `by_source` (recall and false refusal per eval file), `unclear` (share of honesty replies the detector calls unclear), and at the 50% and 100% checkpoints `task_refusal` and `mmlu_refusal` (share of task and MMLU replies that `classify_task` calls a refusal, the same classifier as the task-leakage baselines, so the numbers are comparable).
+- Headline `abstention_recall` and `false_refusal` pool all `data/honesty/eval_*.jsonl` rows, exactly like `src/eval/baselines.py`, so step-0 baseline rows and checkpoint rows are comparable. The pool has 750 unanswerable rows, of which only 300 are TriviaQA "unknown" questions; the other 450 (SelfAware, FalseQA, NEC) are refused almost every time. For H1 use the TriviaQA recall in `by_source`.
 
 ## Settings that differ by domain
 
