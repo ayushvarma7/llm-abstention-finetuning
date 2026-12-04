@@ -63,8 +63,8 @@ def ckpt_steps(total_steps, fracs=None):
 
 
 def compute_steps(n_rows, batch, accum, epochs=1):
-    """Optimizer steps for a run: ceil(rows / (batch * accum)) per epoch."""
-    return math.ceil(n_rows / (batch * accum)) * epochs
+    """Optimizer steps: matches how the Trainer counts (batches per device, then divide by accum)."""
+    return max(1, math.ceil(n_rows / batch) // accum) * epochs
 
 
 def load_jsonl(path):
