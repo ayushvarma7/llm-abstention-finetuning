@@ -34,9 +34,12 @@ class Helpers(unittest.TestCase):
 
     def test_compute_steps(self):
         self.assertEqual(compute_steps(2000, 4, 4), 125)
-        self.assertEqual(compute_steps(2040, 4, 4), 128)   # 2% replay adds steps
-        self.assertEqual(compute_steps(2200, 4, 4), 138)   # 10% replay
+        self.assertEqual(compute_steps(2040, 4, 4), 127)   # 2% replay adds steps; partial last group dropped
+        self.assertEqual(compute_steps(2200, 4, 4), 137)   # 10% replay
         self.assertEqual(compute_steps(320, 4, 4), 20)
+        self.assertEqual(compute_steps(1966, 1, 16), 122)  # legal: matches the steps the Trainer ran on the cluster
+        self.assertEqual(compute_steps(2005, 1, 16), 125)
+        self.assertEqual(compute_steps(2163, 1, 16), 135)
 
     def test_to_messages(self):
         base = {"id": "x", "question": "Q?", "answerable": True, "gold_answers": ["A1", "A2"]}

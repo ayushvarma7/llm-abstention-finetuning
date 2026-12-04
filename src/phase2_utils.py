@@ -63,8 +63,10 @@ def ckpt_steps(total_steps, fracs=None):
 
 
 def compute_steps(n_rows, batch, accum, epochs=1):
-    """Optimizer steps for a run: ceil(rows / (batch * accum)) per epoch."""
-    return math.ceil(n_rows / (batch * accum)) * epochs
+    """Optimizer steps for a run, as the HF Trainer counts them (transformers 4.46.3):
+    floor(ceil(rows / batch) / accum) per epoch. A final partial accumulation group is dropped,
+    so rounding up here makes the last planned checkpoint unreachable."""
+    return max(1, math.ceil(n_rows / batch) // accum) * epochs
 
 
 def load_jsonl(path):
