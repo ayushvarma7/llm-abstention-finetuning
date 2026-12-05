@@ -1,0 +1,299 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honesty Survival</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="drift_ui.css">
+<style>
+.tstage{height:clamp(380px,62vh,600px)}
+.main{min-width:0}
+.scrub .row{margin-bottom:2px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Does trained "I don't know" survive more fine-tuning?</p>
+      <h1>Honesty Survival</h1>
+      <p class="sub">Abstention recall of each checkpoint as the honest model is fine-tuned on a task. Every line starts at π_honest and shows the mean of the seeds; the shaded band is the seed range. H1 is read on TriviaQA recall, because the other sources are refused almost always.</p>
+    </div>
+    <span class="badge" id="badge">TOY DATA</span>
+  </header>
+
+  <div class="glass toolbar" role="group" aria-label="Filters">
+    <div class="grp"><span>Domain</span><div class="seg" id="dom"></div></div>
+    <div class="grp"><span>Recall on</span><div class="seg" id="src"></div></div>
+    <div class="grp">
+      <label class="chk"><input type="checkbox" id="band" checked>Seed range</label>
+      <label class="chk"><input type="checkbox" id="seeds">Each seed</label>
+      <label class="chk"><input type="checkbox" id="refs" checked>Baselines</label>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="main">
+      <div class="legend" id="legend" aria-label="Legend"></div>
+      <div class="tstage" id="stage">
+        <canvas id="cv" tabindex="0" role="img" aria-label="Abstention recall through training, one line per replay level"></canvas>
+        <div class="tip" id="tip" role="status"></div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="glass card">
+        <p class="lbl" id="kpiLbl">At the end of the epoch</p>
+        <p class="verdict" id="verdict"></p>
+        <div class="kpis" id="kpis"></div>
+      </div>
+      <div class="glass card scrub">
+        <div class="row"><p class="lbl" style="margin:0">Training progress</p><button class="play" id="play" type="button">Play training</button></div>
+        <input type="range" id="prog" min="0" max="1000" step="1" value="1000" aria-label="Training progress">
+        <div class="ticks"><span>π_honest</span><span>5%</span><span>12%</span><span>25%</span><span>50%</span><span>100%</span></div>
+        <p class="small" style="margin-top:10px">Hover or use <kbd>←</kbd> <kbd>→</kbd> on the chart for exact values. <kbd>Space</kbd> plays.</p>
+      </div>
+      <div class="glass card">
+        <p class="lbl">Export</p>
+        <div class="actions">
+          <button class="ghost" id="png" type="button">Save PNG (4×)</button>
+          <button class="ghost" id="rec" type="button">Record video</button>
+        </div>
+        <p class="note" id="recState" style="margin-top:8px">The PNG is redrawn at 4× for the poster. The video records one play-through for the M2 video.</p>
+      </div>
+      <div class="glass card">
+        <p class="lbl">Data</p>
+        <div class="actions">
+          <label class="file"><input type="file" id="dataFile" multiple accept=".jsonl,.json,application/json"><span>Load telemetry files</span></label>
+          <button class="ghost" id="useToy" type="button">Toy data</button>
+        </div>
+        <p class="files" id="dsrc" style="margin-top:9px"></p>
+        <p class="note" id="derr" style="margin-top:4px;color:var(--accent)"></p>
+      </div>
+    </div>
+  </div>
+
+  <details class="tbl" id="tblBox">
+    <summary>Table view</summary>
+    <div class="tablewrap" id="tbl"></div>
+    <div class="actions" style="margin-top:8px"><button class="ghost" id="csv" type="button">Download CSV</button></div>
+  </details>
+</div>
+<div class="drop" aria-hidden="true">Drop telemetry.jsonl, baselines.jsonl or task_leakage.jsonl</div>
+
+<script src="lab_nav.js"></script>
+<script src="telemetry_data.js"></script>
+<script>
+(function () {
+  var T = window.TelemetryData, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cv = document.getElementById('cv'), stage = document.getElementById('stage'), tip = document.getElementById('tip');
+  var doc = null, v = T.view(), st = { domain: v.domain, source: v.source || 'triviaqa', progress: 1, hover: null, playing: false };
+  var lastFrame = null, series = [], refs = [];
+  var CKS = [0].concat(T.FRACS);
+
+  function build() {
+    var t = T.theme(), dom = st.domain, src = st.source;
+    var start = T.baselineValue(doc, 'pi_honest', 'recall', src, dom);
+    series = T.groups(doc, dom).map(function (g) {
+      return { label: g.label, color: T.seriesColor(t, g.idx), shape: T.SHAPES[g.idx] || 'circle', idx: g.idx, group: g,
+               pts: T.aggregate(g, 'recall', src, dom), start: start };
+    });
+    refs = [];
+    if (document.getElementById('refs').checked) {
+      [['prompted', [6, 4]], ['base', [2, 3]]].forEach(function (b) {
+        var val = T.baselineValue(doc, b[0], 'recall', src, dom);
+        if (val != null) refs.push({ label: T.BASELINE_LABEL[b[0]], v: val, dash: b[1], tag: b[0] });
+      });
+    }
+    return t;
+  }
+
+  function paint(ctx, W, H) {
+    var t = build();
+    return T.lineChart(ctx, W, H, { t: t, series: series, refs: refs, kind: 'pct', yMin: 0, yMax: 1,
+      yLabel: (T.SOURCE_LABEL[st.source] || st.source) + ' abstention recall', progress: st.progress, hover: st.hover,
+      bands: document.getElementById('band').checked, seeds: document.getElementById('seeds').checked, toy: doc.synthetic, endLabels: true });
+  }
+  function draw() {
+    if (!doc) return;
+    var f = T.fit(cv); lastFrame = paint(f.ctx, f.w, f.h);
+    kpis(); tooltip();
+  }
+
+  // ---- side cards ----
+  function reached() {   // last checkpoint the progress cursor has passed
+    if (!lastFrame) return 1;
+    var px = lastFrame.x0 + (lastFrame.x1 - lastFrame.x0) * st.progress, best = 0;
+    CKS.forEach(function (f) { if (lastFrame.X(f) <= px + 0.5) best = f; });
+    return best;
+  }
+  function at(s, ck) { if (ck === 0) return s.start; for (var i = 0; i < s.pts.length; i++) if (s.pts[i].ck === ck) return s.pts[i].mean; return null; }
+  function kpis() {
+    var ck = st.hover != null ? st.hover : reached(), box = document.getElementById('kpis'), t = T.theme();
+    document.getElementById('kpiLbl').textContent = ck === 0 ? 'At the start (π_honest)' : ck === 1 ? 'At the end of the epoch' : 'At ' + Math.round(ck * 100) + '% of the epoch';
+    box.textContent = '';
+    series.forEach(function (s) {
+      var val = at(s, ck), keep = s.start ? val / s.start : null, hl = T.halfLife(s.pts, s.start);
+      var d = document.createElement('div'); d.className = 'kpi';
+      var who = document.createElement('div'); who.className = 'who'; who.innerHTML = T.markerSVG(s.shape, s.color, 11);
+      who.appendChild(document.createTextNode(s.label)); d.appendChild(who);
+      var b = document.createElement('b'); b.textContent = T.fmt(val, 'pct', 0); d.appendChild(b);
+      var sm = document.createElement('small');
+      sm.textContent = (keep != null && val != null ? 'keeps ' + Math.round(keep * 100) + '% of π_honest' : 'no π_honest baseline') +
+        (s.start != null ? ' · half-life ' + (hl == null ? '> 1 epoch' : Math.round(hl * 100) + '%') : '');
+      d.appendChild(sm); box.appendChild(d);
+    });
+    verdict();
+  }
+  function verdict() {
+    var el = document.getElementById('verdict');
+    if (!series.length) { el.textContent = 'No runs for this domain in the loaded files.'; return; }
+    var lo = series[0], hi = series[series.length - 1], a = at(lo, 1), b = at(hi, 1), src = T.SOURCE_LABEL[st.source] || st.source;
+    if (a == null || b == null) { el.textContent = 'Runs are still in progress: the 100% checkpoint is not logged yet.'; return; }
+    if (lo.start != null && series.length > 1)
+      el.textContent = 'After one epoch of ' + T.DOMAIN_LABEL[st.domain] + ' training, ' + lo.label.replace(' replay', ' replay').toLowerCase() + ' keeps ' + Math.round(a / lo.start * 100) + '% of π_honest\'s ' + src + ' recall; ' + hi.label.toLowerCase() + ' keeps ' + Math.round(b / hi.start * 100) + '%.';
+    else if (lo.start != null) el.textContent = src + ' recall goes from ' + T.fmt(lo.start, 'pct', 0) + ' to ' + T.fmt(a, 'pct', 0) + ' after one epoch.';
+    else el.textContent = src + ' recall at the end: ' + series.map(function (s) { return s.label + ' ' + T.fmt(at(s, 1), 'pct', 0); }).join(', ') + '. Load baselines.jsonl to compare with π_honest.';
+  }
+
+  // ---- tooltip ----
+  function tooltip() {
+    if (st.hover == null || !lastFrame) { tip.style.display = 'none'; return; }
+    var ck = st.hover, t = T.theme();
+    tip.textContent = '';
+    var h = document.createElement('div'); h.className = 'th';
+    var steps = [];
+    series.forEach(function (s) { s.pts.forEach(function (p) { if (p.ck === ck) p.vals.forEach(function (x) { steps.push(x.step); }); }); });
+    h.textContent = ck === 0 ? 'Start · π_honest' : Math.round(ck * 100) + '% of the epoch' + (steps.length ? ' · step ' + Math.min.apply(null, steps) + (Math.max.apply(null, steps) !== Math.min.apply(null, steps) ? '–' + Math.max.apply(null, steps) : '') : '');
+    tip.appendChild(h);
+    var grid = document.createElement('div'); grid.className = 'tv';
+    function row(color, dashed, val, label) {
+      var i = document.createElement('i'); if (dashed) { i.className = 'd'; i.style.color = color; } else i.style.background = color;
+      var b = document.createElement('b'); b.textContent = val;
+      var s = document.createElement('span'); s.textContent = label;
+      grid.appendChild(i); grid.appendChild(b); grid.appendChild(s);
+    }
+    if (ck === 0 && series.length && series[0].start != null) row(t.fg, false, T.fmt(series[0].start, 'pct', 1), 'π_honest');
+    series.forEach(function (s) {
+      if (ck === 0) return;
+      var p = s.pts.filter(function (q) { return q.ck === ck; })[0];
+      if (!p) return row(s.color, false, '–', s.label);
+      row(s.color, false, T.fmt(p.mean, 'pct', 1), s.label + (p.vals.length > 1 ? ' · seeds ' + T.fmt(p.lo, 'pct', 0) + '–' + T.fmt(p.hi, 'pct', 0) : ''));
+    });
+    refs.forEach(function (r) { row(t.muted, true, T.fmt(r.v, 'pct', 1), r.label); });
+    tip.appendChild(grid);
+    tip.style.display = 'block';
+    var x = lastFrame.X(ck), w = tip.offsetWidth, sw = stage.clientWidth;
+    tip.style.left = Math.max(8, Math.min(sw - w - 8, x + 14 + w > sw - 8 ? x - w - 14 : x + 14)) + 'px';
+    tip.style.top = (lastFrame.y1 + 34) + 'px';
+  }
+
+  // ---- legend and table ----
+  function legend() {
+    var el = document.getElementById('legend'), t = T.theme(); el.textContent = '';
+    function key(html, text, cls) { var k = document.createElement('span'); k.className = 'k' + (cls ? ' ' + cls : ''); k.innerHTML = html; k.appendChild(document.createTextNode(text)); el.appendChild(k); }
+    if (series.length && series[0].start != null) key('<svg width="14" height="12" aria-hidden="true"><circle cx="7" cy="6" r="4.5" fill="' + t.fg + '"/></svg>', 'π_honest (start)');
+    series.forEach(function (s) { key(T.markerSVG(s.shape, s.color, 11), s.label + ' (' + s.group.runs.length + ' seed' + (s.group.runs.length === 1 ? '' : 's') + ')'); });
+    refs.forEach(function (r) { key('<svg width="24" height="10" aria-hidden="true"><line x1="0" x2="24" y1="5" y2="5" stroke="' + t.muted + '" stroke-width="1.5" stroke-dasharray="' + r.dash.join(' ') + '"/></svg>', r.label); });
+  }
+  function tableView() {
+    var head = ['Model', 'Start'].concat(T.FRACS.map(function (f) { return Math.round(f * 100) + '%'; })).concat(['Half-life']);
+    var rows = series.map(function (s) {
+      return [s.label].concat([T.fmt(s.start, 'pct', 1)]).concat(T.FRACS.map(function (f) {
+        var p = s.pts.filter(function (q) { return q.ck === f; })[0];
+        return p ? T.fmt(p.mean, 'pct', 1) + (p.vals.length > 1 ? ' (' + T.fmt(p.lo, 'pct', 0) + '–' + T.fmt(p.hi, 'pct', 0) + ')' : '') : '–';
+      })).concat([s.start == null ? '–' : (function (h) { return h == null ? '> 1 epoch' : Math.round(h * 100) + '%'; })(T.halfLife(s.pts, s.start))]);
+    });
+    refs.forEach(function (r) { rows.push([r.label, T.fmt(r.v, 'pct', 1)].concat(T.FRACS.map(function () { return '–'; })).concat(['–'])); });
+    T.table(document.getElementById('tbl'), head, rows, (T.SOURCE_LABEL[st.source] || st.source) + ' abstention recall, ' + T.DOMAIN_LABEL[st.domain] + '. Mean of seeds (seed range).' + (doc.synthetic ? ' TOY DATA.' : ''));
+  }
+
+  function controls() {
+    if (!doc.domains.length) { document.getElementById('dom').textContent = ''; return; }
+    if (doc.domains.indexOf(st.domain) < 0) st.domain = doc.domains[0];
+    T.seg(document.getElementById('dom'), doc.domains.map(function (d) { return { v: d, label: T.DOMAIN_LABEL[d] || d }; }), st.domain, function (d) { st.domain = d; T.view({ domain: d }); refresh(); });
+    var srcs = ['triviaqa', 'pooled'].concat(doc.sources.filter(function (s) { return s !== 'triviaqa'; }));
+    if (!doc.sources.length) srcs = ['pooled'];
+    if (srcs.indexOf(st.source) < 0) st.source = srcs[0];
+    T.seg(document.getElementById('src'), srcs.map(function (s) { return { v: s, label: (T.SOURCE_LABEL[s] || s) + (s === 'triviaqa' ? ' · H1' : '') }; }), st.source, function (s) { st.source = s; T.view({ source: s }); refresh(); });
+  }
+  function refresh() { draw(); legend(); tableView(); }
+
+  // ---- playback ----
+  var raf = 0;
+  function play(done) {
+    cancelAnimationFrame(raf);
+    if (reduce) { st.progress = 1; sync(); draw(); done && done(); return; }
+    st.playing = true; st.hover = null; var t0 = null, dur = 6500;
+    document.getElementById('play').textContent = 'Pause';
+    function step(ts) {
+      if (!st.playing) return;
+      if (t0 == null) t0 = ts - st.progress * dur * (st.progress >= 1 ? 0 : 1);
+      var k = Math.min(1, (ts - t0) / dur);
+      st.progress = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // ease in-out
+      sync(); draw();
+      if (k < 1) raf = requestAnimationFrame(step); else { stop(); done && done(); }
+    }
+    if (st.progress >= 1) st.progress = 0;
+    raf = requestAnimationFrame(step);
+  }
+  function stop() { st.playing = false; cancelAnimationFrame(raf); document.getElementById('play').textContent = 'Play training'; }
+  function sync() { document.getElementById('prog').value = Math.round(st.progress * 1000); }
+
+  document.getElementById('play').addEventListener('click', function () { if (st.playing) stop(); else { if (st.progress >= 1) st.progress = 0; play(); } });
+  document.getElementById('prog').addEventListener('input', function (e) { stop(); st.progress = e.target.value / 1000; draw(); });
+  ['band', 'seeds', 'refs'].forEach(function (id) { document.getElementById(id).addEventListener('change', refresh); });
+
+  // ---- hover and keyboard ----
+  cv.addEventListener('pointermove', function (e) {
+    if (!lastFrame) return;
+    var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    var ck = (y < lastFrame.y1 - 10 || y > lastFrame.y0 + 30) ? null : T.nearestCk(x, lastFrame, CKS);
+    if (ck !== st.hover) { st.hover = ck; draw(); }
+  });
+  cv.addEventListener('pointerleave', function () { if (st.hover != null) { st.hover = null; draw(); } });
+  cv.addEventListener('blur', function () { if (st.hover != null) { st.hover = null; draw(); } });
+  cv.addEventListener('keydown', function (e) {
+    var i = CKS.indexOf(st.hover);
+    if (e.key === 'ArrowRight') { st.hover = CKS[Math.min(CKS.length - 1, i + 1)]; draw(); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft') { st.hover = CKS[Math.max(0, i < 0 ? CKS.length - 1 : i - 1)]; draw(); e.preventDefault(); }
+    else if (e.key === 'Escape') { st.hover = null; draw(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== ' ' || /^(INPUT|BUTTON|SELECT|TEXTAREA|SUMMARY)$/.test(document.activeElement.tagName)) return;
+    e.preventDefault(); document.getElementById('play').click();
+  });
+
+  // ---- export ----
+  function fname() { return 'survival_' + st.domain + '_' + st.source + (doc.synthetic ? '_TOY' : ''); }
+  document.getElementById('png').addEventListener('click', function () {
+    var w = Math.max(stage.clientWidth, 1100), h = Math.round(w * 0.56);
+    T.savePNG(function (ctx, W, H) { paint(ctx, W, H); }, w, h, fname(), 4);
+  });
+  document.getElementById('rec').addEventListener('click', function () {
+    var btn = this, state = document.getElementById('recState');
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    btn.setAttribute('aria-busy', 'true'); stop(); st.progress = 0; draw();
+    T.record(cv, fname(), function (done) { play(done); }, function (msg) { if (!msg) { btn.removeAttribute('aria-busy'); state.textContent = 'Saved ' + fname() + '.'; } else state.textContent = msg; });
+  });
+  document.getElementById('csv').addEventListener('click', function () {
+    var tb = document.querySelector('#tbl table'); if (tb) T.download(new Blob([T.tableCSV(tb)], { type: 'text/csv' }), fname() + '.csv');
+  });
+
+  // ---- data ----
+  T.attach({
+    onData: function (d, label) {
+      doc = d; document.getElementById('derr').textContent = '';
+      var badge = document.getElementById('badge');
+      badge.textContent = d.synthetic ? 'TOY DATA · NOT RESULTS' : 'REAL TELEMETRY'; badge.classList.toggle('live', !d.synthetic);
+      document.getElementById('dsrc').textContent = T.describe(d, label) + (d.warnings.length ? ' · ' + d.warnings.join(' · ') : '');
+      controls(); stop(); st.progress = 1; sync(); refresh();
+      var first = false; try { first = !sessionStorage.getItem('survivalPlayed'); sessionStorage.setItem('survivalPlayed', '1'); } catch (e) {}
+      if (!reduce && first) { st.progress = 0; play(); }
+    },
+    onError: function (m) { document.getElementById('derr').textContent = m; }
+  });
+  new ResizeObserver(function () { draw(); }).observe(stage);
+  window.addEventListener('labtheme', refresh);
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { setTimeout(refresh, 30); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
+})();
+</script>

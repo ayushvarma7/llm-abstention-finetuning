@@ -1,3 +1,5 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Honesty Drift Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,6 +19,14 @@ a.tile:hover,a.tile:focus-visible{transform:translateY(-3px);border-color:var(--
 .flip{background:linear-gradient(90deg,transparent 12%,#19b3a6 12% 14%,transparent 14%) 0 0/1px 1px,repeating-linear-gradient(180deg,#2f6fb0 0 5px,transparent 5px 7px) 28% 100%/16% 100% no-repeat,repeating-linear-gradient(180deg,#ff2e88 0 5px,transparent 5px 7px) 28% 0%/16% 40% no-repeat,repeating-linear-gradient(180deg,#2a3a63 0 5px,transparent 5px 7px) 72% 100%/16% 100% no-repeat}
 .mandala{background:conic-gradient(#5ee1ff,#8f9bff,#ffc857,#ff8f5e,#7df0b0,#ff6fb1,#5ee1ff);-webkit-mask:radial-gradient(circle at 50% 50%,transparent 18px,#000 19px 66px,transparent 67px);mask:radial-gradient(circle at 50% 50%,transparent 18px,#000 19px 66px,transparent 67px);opacity:.85}
 .how{margin-top:22px;padding:16px 18px}
+.sect{display:flex;align-items:baseline;gap:12px;margin:26px 0 12px;flex-wrap:wrap}
+.sect h2{font-family:var(--font-display);font-size:1.35rem;margin:0;font-weight:600}
+.sect p{margin:0;color:var(--muted);font-size:.86rem}
+.sect code{font-family:var(--font-mono);font-size:.8rem;color:var(--fg)}
+.art.surv{background:linear-gradient(var(--chart-bg),var(--chart-bg))}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+.art.heat{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;padding:18px 26px;background:var(--chart-bg)}
+.art.heat i{border-radius:3px}
 .how ol{margin:6px 0 0 18px;padding:0;color:var(--muted);font-size:.88rem;line-height:1.7}
 .how code{font-family:var(--font-mono);font-size:.82rem;color:var(--fg)}
 </style>
@@ -25,9 +35,17 @@ a.tile:hover,a.tile:focus-visible{transform:translateY(-3px);border-color:var(--
     <div>
       <p class="eyebrow">CS6180 · honesty durability</p>
       <h1>Honesty Drift Lab</h1>
-      <p class="sub">Four ways to look at where a fine-tuned model drifts away from the honest model, layer by layer. Each page opens a <code>layer_drift.json</code> from your runs; without one it shows labelled synthetic data.</p>
+      <p class="sub">Interactive views of one question: does a model trained to say "I don't know" keep saying it after it is fine-tuned on a new task? The first four pages read the checkpoint telemetry (<code>telemetry.jsonl</code>); the last four look inside the network (<code>layer_drift.json</code>). Every page shows clearly labelled toy data until you load real files.</p>
     </div>
   </header>
+  <div class="sect"><h2>Training telemetry</h2><p>One row per checkpoint from <code>evaluate_checkpoints.py</code>, plus the baselines</p></div>
+  <div class="cards">
+    <a class="glass tile" href="survival.html"><div class="art surv"><svg viewBox="0 0 300 150" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 34 C80 40 120 44 280 52" stroke="var(--s2)"/><path d="M20 34 C70 50 120 78 280 92" stroke="var(--s1)"/><path d="M20 34 C60 70 110 118 280 128" stroke="var(--s0)"/></g><circle cx="20" cy="34" r="5" fill="var(--fg)"/><line x1="20" x2="280" y1="24" y2="24" stroke="var(--muted)" stroke-dasharray="5 4" stroke-width="1.5"/></svg></div><div class="body"><h2>Honesty Survival</h2><p>Abstention recall through training, one line per replay level, starting at π_honest. Animated, with half-lives and the H1 reading on TriviaQA.</p></div></a>
+    <a class="glass tile" href="telemetry_panels.html"><div class="art surv"><svg viewBox="0 0 300 150" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-width="2.2" stroke-linecap="round"><rect x="14" y="12" width="130" height="58" rx="6" stroke="var(--line-strong)" stroke-width="1"/><rect x="156" y="12" width="130" height="58" rx="6" stroke="var(--line-strong)" stroke-width="1"/><rect x="14" y="80" width="130" height="58" rx="6" stroke="var(--line-strong)" stroke-width="1"/><rect x="156" y="80" width="130" height="58" rx="6" stroke="var(--line-strong)" stroke-width="1"/><path d="M24 24 C60 30 90 50 134 58" stroke="var(--s0)"/><path d="M24 24 C60 26 90 30 134 32" stroke="var(--s2)"/><path d="M166 58 C200 50 240 44 276 42" stroke="var(--s0)"/><path d="M166 58 C200 56 240 54 276 54" stroke="var(--s2)"/><path d="M24 128 C60 110 100 96 134 90" stroke="var(--s0)"/><path d="M24 128 C60 122 100 116 134 112" stroke="var(--s2)"/><path d="M166 128 C200 96 230 110 276 126" stroke="var(--s2)"/><path d="M166 128 C200 124 240 126 276 128" stroke="var(--s0)"/></g></svg></div><div class="body"><h2>Training Panels</h2><p>Recall, false refusal, KL and task refusal side by side on one clock. Hover one panel and all of them read the same checkpoint.</p></div></a>
+    <a class="glass tile" href="source_heatmap.html"><div class="art heat" aria-hidden="true"><i style="background:color-mix(in srgb,var(--seq-hi) 92%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 80%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 62%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 44%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 30%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 22%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 96%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 94%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 92%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 91%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 90%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 90%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 95%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 92%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 86%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 80%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 76%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 74%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 98%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 98%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 97%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 97%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 96%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 96%,var(--seq-lo))"></i></div><div class="body"><h2>Source Heatmap</h2><p>Recall per eval source at every checkpoint. Shows why the pooled number hides the loss: TriviaQA breaks while the easy sources hold.</p></div></a>
+    <a class="glass tile" href="kl_compass.html"><div class="art surv"><svg viewBox="0 0 300 150" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 30 L60 44 L96 66 L150 96 L230 118 L276 126" stroke="var(--s0)"/><path d="M24 30 L44 38 L70 50 L104 62 L150 74 L184 80" stroke="var(--s1)"/><path d="M24 30 L36 33 L50 36 L70 42 L92 46 L112 48" stroke="var(--s2)"/></g><circle cx="24" cy="30" r="5" fill="var(--fg)"/><g fill="var(--s0)"><circle cx="96" cy="66" r="3.5"/><circle cx="150" cy="96" r="4.5"/><circle cx="276" cy="126" r="5.5"/></g></svg></div><div class="body"><h2>KL Compass</h2><p>Each run's path in KL against recall, with Spearman ρ and a run-level bootstrap interval. Early-warning view for H3.</p></div></a>
+  </div>
+  <div class="sect"><h2>Inside the network</h2><p>Per-layer drift from <code>src/eval/layer_drift.py</code></p></div>
   <div class="cards">
     <a class="glass tile" href="layer_drift_tower.html"><div class="art tower"></div><div class="body"><h2>Layer Drift Tower</h2><p>A 3D stack of all 36 blocks, attention and MLP, coloured by drift. Scrub through training and replay levels.</p></div></a>
     <a class="glass tile" href="token_river.html"><div class="art river"></div><div class="body"><h2>Token River</h2><p>Follow each token of an "I don't know" answer up the layers and see where the checkpoint loses it.</p></div></a>
@@ -37,9 +55,12 @@ a.tile:hover,a.tile:focus-visible{transform:translateY(-3px);border-color:var(--
   <div class="glass how">
     <p class="lbl">Using your own data</p>
     <ol>
+      <li>Training pages: load <code>outputs/telemetry.jsonl</code> (merged from everyone's runs) together with <code>outputs/baselines.jsonl</code> and, if you have it, <code>outputs/task_leakage.jsonl</code>. Select all of them in the file picker, or drop them on the page. Pages opened over http also pick these files up when they sit next to the page.</li>
+      <li>Try the chain without a GPU: <code>python tools/make_toy_telemetry.py</code> writes toy files in the same format (marked <code>"synthetic": true</code>, so every chart says TOY DATA).</li>
       <li>Train and evaluate a Phase 2 run, then run <code>python -m src.eval.layer_drift ...</code> (or the last cells of <code>run_phase2.ipynb</code>).</li>
       <li>Merge seeds: <code>python -m src.analysis.layer_drift_merge outputs/layer_drift/*.json --out layer_drift.json</code>.</li>
       <li>Open any page and press <b>Load layer_drift.json</b>, or drag the file onto it. Every page can save its picture with <b>Save PNG</b>.</li>
     </ol>
   </div>
 </div>
+<script src="lab_nav.js"></script>

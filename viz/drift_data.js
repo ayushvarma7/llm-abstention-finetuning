@@ -98,6 +98,7 @@
 
   var NAV = [['index.html', 'Lab'], ['layer_drift_tower.html', 'Tower'], ['token_river.html', 'River'], ['refusal_flip.html', 'Flip towers'], ['drift_mandala.html', 'Mandala']];
   function injectNav() {
+    if (g.LabNav) { g.LabNav.inject(); return; }   // shared nav with the telemetry pages (lab_nav.js)
     var wrap = document.querySelector('.wrap'); if (!wrap || document.querySelector('.nav')) return;
     var here = (location.pathname.split('/').pop() || 'index.html');
     var nav = document.createElement('nav'); nav.className = 'nav'; nav.setAttribute('aria-label', 'Pages');

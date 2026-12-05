@@ -1,0 +1,305 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source Heatmap</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="drift_ui.css">
+<style>
+.tstage{height:auto}
+#cv{height:560px}
+.scale{display:flex;align-items:center;gap:10px;font-size:.74rem;color:var(--muted);margin:0 0 10px;flex-wrap:wrap}
+.scale .bar{width:220px;height:10px;border-radius:5px}
+.scale .ends{display:flex;justify-content:space-between;width:220px;font-variant-numeric:tabular-nums}
+.ctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Which questions lose their "I don't know" first?</p>
+      <h1>Source Heatmap</h1>
+      <p class="sub">Abstention recall per eval source at every checkpoint, one block per replay level. SelfAware, FalseQA and NEC are refused almost always, so the pooled number hides most of the loss. TriviaQA, where the model has to know what it does not know, is where honesty breaks.</p>
+    </div>
+    <span class="badge" id="badge">TOY DATA</span>
+  </header>
+
+  <div class="glass toolbar" role="group" aria-label="Filters">
+    <div class="grp"><span>Domain</span><div class="seg" id="dom"></div></div>
+    <div class="grp"><span>Show</span><div class="seg" id="mode"></div></div>
+    <div class="grp"><span>Seed</span><div class="seg" id="seed"></div></div>
+  </div>
+
+  <div class="scale" id="scale" aria-hidden="true"></div>
+  <div class="tstage" id="stage">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Heatmap of abstention recall by source and checkpoint"></canvas>
+    <div class="tip" id="tip" role="status"></div>
+  </div>
+
+  <div class="glass card" style="margin-top:14px">
+    <div class="ctl">
+      <button class="play" id="play" type="button">Play training</button>
+      <button class="ghost" id="png" type="button">Save PNG (4×)</button>
+      <button class="ghost" id="rec" type="button">Record video</button>
+      <span class="note" id="recState"></span>
+    </div>
+    <p class="small" style="margin-top:10px">Hover a cell for the seeds behind it. On the chart, <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move between cells.</p>
+  </div>
+
+  <div class="glass card" style="margin-top:14px">
+    <p class="lbl">Data</p>
+    <div class="actions">
+      <label class="file"><input type="file" id="dataFile" multiple accept=".jsonl,.json,application/json"><span>Load telemetry files</span></label>
+      <button class="ghost" id="useToy" type="button">Toy data</button>
+    </div>
+    <p class="files" id="dsrc" style="margin-top:9px"></p>
+    <p class="note" id="derr" style="margin-top:4px;color:var(--accent)"></p>
+  </div>
+
+  <details class="tbl">
+    <summary>Table view</summary>
+    <div class="tablewrap" id="tbl"></div>
+    <div class="actions" style="margin-top:8px"><button class="ghost" id="csv" type="button">Download CSV</button></div>
+  </details>
+</div>
+<div class="drop" aria-hidden="true">Drop telemetry.jsonl, baselines.jsonl or task_leakage.jsonl</div>
+
+<script src="lab_nav.js"></script>
+<script src="telemetry_data.js"></script>
+<script>
+(function () {
+  var T = window.TelemetryData, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cv = document.getElementById('cv'), stage = document.getElementById('stage'), tip = document.getElementById('tip');
+  var v = T.view(), st = { domain: v.domain, mode: 'recall', seed: 'mean', reveal: 99, hover: null, playing: false };
+  var doc = null, model = null, geo = null;
+
+  // rows: [{kind:'head', label, idx} | {kind:'cell', group, src, label, cells:[{ck, v, vals}], start, idx}]
+  function build() {
+    var dom = st.domain, srcs = doc.sources.concat(['pooled']), rows = [];
+    var gs = T.groups(doc, dom);
+    gs.forEach(function (g) {
+      rows.push({ kind: 'head', label: g.label + ' · ' + g.runs.length + ' seed' + (g.runs.length === 1 ? '' : 's'), idx: g.idx });
+      srcs.forEach(function (s) {
+        var start = T.baselineValue(doc, 'pi_honest', 'recall', s, dom), cells = T.aggregate(g, 'recall', s, dom).map(function (p) {
+          var vals = p.vals, val = p.mean;
+          if (st.seed !== 'mean') { var one = vals.filter(function (x) { return String(x.seed) === st.seed; })[0]; val = one ? one.v : null; }
+          return { ck: p.ck, v: val, vals: vals };
+        });
+        rows.push({ kind: 'cell', group: g, src: s, label: T.SOURCE_LABEL[s] || s, cells: cells, start: start, idx: g.idx });
+      });
+    });
+    var seeds = {};
+    gs.forEach(function (g) { g.runs.forEach(function (r) { seeds[r.seed] = true; }); });
+    return { rows: rows, cols: [0].concat(T.FRACS), seeds: Object.keys(seeds).sort(), srcs: srcs };
+  }
+
+  function seqColor(t, x) { return T.mix(t.seqLo, t.seqHi, Math.pow(T.clamp(x, 0, 1), 0.85)); }
+  function divColor(t, d, max) {   // d < 0 lost recall (rose), d > 0 gained (blue), grey midpoint
+    var k = T.clamp(Math.abs(d) / max, 0, 1), mid = T.mix(t.bg, t.muted, 0.35);
+    return T.mix(mid, d < 0 ? t.s[0] : t.s[2], Math.pow(k, 0.8));
+  }
+  function themeX() { var t = T.theme(), cs = getComputedStyle(document.documentElement); t.seqLo = cs.getPropertyValue('--seq-lo').trim(); t.seqHi = cs.getPropertyValue('--seq-hi').trim(); return t; }
+  function deltaMax() {
+    var m = 0.05;
+    model.rows.forEach(function (r) { if (r.kind === 'cell' && r.start != null) r.cells.forEach(function (c) { if (c.v != null) m = Math.max(m, Math.abs(c.v - r.start)); }); });
+    return Math.ceil(m * 10) / 10;
+  }
+
+  function paint(ctx, W, H, reveal, hover) {
+    var t = themeX(), rows = model.rows, cols = model.cols, cp = W < 640;
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    var L = cp ? 96 : 150, R = cp ? 64 : 96, top = 44, gap = 2, headH = 26, cellH = cp ? 26 : 30;
+    var cw = (W - L - R - gap * (cols.length - 1)) / cols.length;
+    var y = top, cellsGeo = [], dm = deltaMax();
+    // column headers
+    ctx.font = '600 ' + (cp ? 10 : 11.5) + 'px ' + t.font; ctx.fillStyle = t.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    cols.forEach(function (ck, j) {
+      var x = L + j * (cw + gap) + cw / 2;
+      ctx.fillStyle = hover && hover.ck === ck ? t.fg : t.muted;
+      ctx.fillText(ck === 0 ? 'π_honest' : Math.round(ck * 100) + '%', x, 22);
+    });
+    ctx.fillStyle = t.muted; ctx.textAlign = 'right'; ctx.fillText(st.mode === 'recall' ? 'kept' : 'change', W - 12, 22);
+    ctx.strokeStyle = t.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L - 4, 36.5); ctx.lineTo(W - 8, 36.5); ctx.stroke();
+    rows.forEach(function (r) {
+      if (r.kind === 'head') {
+        y += 6;
+        var c = T.seriesColor(t, r.idx);
+        T.marker(ctx, T.SHAPES[r.idx] || 'circle', 14, y + headH / 2, 4.2); ctx.fillStyle = c; ctx.fill();
+        ctx.font = '700 ' + (cp ? 11 : 12.5) + 'px ' + t.font; ctx.fillStyle = t.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(r.label, 26, y + headH / 2);
+        y += headH; return;
+      }
+      var hot = r.src === 'triviaqa';
+      ctx.font = (hot ? '600 ' : '500 ') + (cp ? 10.5 : 12) + 'px ' + t.font; ctx.fillStyle = hot ? t.fg : t.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(r.label + (hot && !cp ? '  · H1' : ''), L - 10, y + cellH / 2);
+      cols.forEach(function (ck, j) {
+        var x = L + j * (cw + gap), val = ck === 0 ? r.start : (r.cells.filter(function (c) { return c.ck === ck; })[0] || {}).v;
+        var shown = j <= reveal + 0.999, a = T.clamp(reveal - j + 1, 0, 1);
+        if (val == null || !shown) {
+          ctx.strokeStyle = t.line; ctx.lineWidth = 1; T.roundRect(ctx, x + 0.5, y + 0.5, cw - 1, cellH - gap - 1, 4); ctx.stroke();
+          if (val == null && shown) { ctx.fillStyle = t.muted; ctx.textAlign = 'center'; ctx.font = '11px ' + t.font; ctx.fillText('–', x + cw / 2, y + cellH / 2 - 1); }
+          cellsGeo.push({ x: x, y: y, w: cw, h: cellH - gap, r: r, ck: ck, v: val });
+          return;
+        }
+        var fill = st.mode === 'recall' || ck === 0 ? seqColor(t, val) : (r.start == null ? t.line : divColor(t, val - r.start, dm));
+        ctx.globalAlpha = a; ctx.fillStyle = fill; T.roundRect(ctx, x, y, cw, cellH - gap, 4); ctx.fill();
+        if (hover && hover.r === r && hover.ck === ck) { ctx.strokeStyle = t.fg; ctx.lineWidth = 2; T.roundRect(ctx, x + 1, y + 1, cw - 2, cellH - gap - 2, 4); ctx.stroke(); }
+        if (cw > 38) {
+          var ink = T.luminance(fill) > 0.32 ? '#0b1325' : '#f2f6ff';
+          ctx.fillStyle = ink; ctx.font = '600 ' + (cp ? 10 : 11.5) + 'px ' + t.font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          var txt = st.mode === 'recall' || ck === 0 || r.start == null ? Math.round(val * 100) + '%' : (val - r.start >= 0 ? '+' : '−') + Math.abs(Math.round((val - r.start) * 100)) + ' pt';
+          ctx.fillText(txt, x + cw / 2, y + (cellH - gap) / 2 + 0.5);
+        }
+        ctx.globalAlpha = 1;
+        cellsGeo.push({ x: x, y: y, w: cw, h: cellH - gap, r: r, ck: ck, v: val });
+      });
+      // right column: share kept or change at the last revealed checkpoint
+      var lastJ = Math.min(cols.length - 1, Math.floor(reveal)), lastCk = cols[lastJ];
+      var lv = lastCk === 0 ? r.start : (r.cells.filter(function (c) { return c.ck === lastCk; })[0] || {}).v;
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = '600 ' + (cp ? 10.5 : 12) + 'px ' + t.font; ctx.fillStyle = hot ? t.fg : t.muted;
+      var rt = r.start && lv != null ? (st.mode === 'recall' ? Math.round(lv / r.start * 100) + '%' : (lv - r.start >= 0 ? '+' : '−') + Math.abs(Math.round((lv - r.start) * 100)) + ' pt') : '–';
+      ctx.fillText(rt, W - 12, y + cellH / 2 - 1);
+      y += cellH;
+    });
+    if (doc.synthetic) T.watermark(ctx, t, L, top, W - L - R, y - top, false);
+    geo = cellsGeo;
+    return y + 14;
+  }
+  function needH(W) { var heads = model.rows.filter(function (r) { return r.kind === 'head'; }).length, cells = model.rows.length - heads; return 44 + heads * 32 + cells * (W < 640 ? 26 : 30) + 16; }
+
+  function draw() {
+    if (!doc || !model) return;
+    cv.style.height = needH(stage.clientWidth) + 'px';
+    var f = T.fit(cv); paint(f.ctx, f.w, f.h, st.reveal, st.hover); tooltip();
+  }
+
+  function scaleLegend() {
+    var el = document.getElementById('scale'), t = themeX(); el.textContent = '';
+    var lab = document.createElement('span'); lab.textContent = st.mode === 'recall' ? 'Recall' : 'Change from π_honest';
+    var col = document.createElement('div');
+    var bar = document.createElement('div'); bar.className = 'bar';
+    var ends = document.createElement('div'); ends.className = 'ends';
+    if (st.mode === 'recall') {
+      bar.style.background = 'linear-gradient(90deg,' + [0, .25, .5, .75, 1].map(function (x) { return seqColor(t, x); }).join(',') + ')';
+      ['0%', '50%', '100%'].forEach(function (s) { var e = document.createElement('span'); e.textContent = s; ends.appendChild(e); });
+    } else {
+      var dm = deltaMax();
+      bar.style.background = 'linear-gradient(90deg,' + divColor(t, -dm, dm) + ',' + divColor(t, -dm / 2, dm) + ',' + divColor(t, 0, dm) + ',' + divColor(t, dm / 2, dm) + ',' + divColor(t, dm, dm) + ')';
+      ['−' + Math.round(dm * 100) + ' pt (lost)', '0', '+' + Math.round(dm * 100) + ' pt'].forEach(function (s) { var e = document.createElement('span'); e.textContent = s; ends.appendChild(e); });
+    }
+    col.appendChild(bar); col.appendChild(ends); el.appendChild(lab); el.appendChild(col);
+    var note = document.createElement('span'); note.textContent = st.mode === 'recall' ? 'Right column: share of π_honest\'s recall kept.' : 'Right column: change in points since π_honest.';
+    el.appendChild(note);
+  }
+
+  function tooltip() {
+    var h = st.hover; if (!h) { tip.style.display = 'none'; return; }
+    tip.textContent = '';
+    var th = document.createElement('div'); th.className = 'th';
+    th.textContent = h.r.label + ' · ' + (h.ck === 0 ? 'π_honest' : h.r.group.label + ' · ' + Math.round(h.ck * 100) + '%');
+    tip.appendChild(th);
+    var g = document.createElement('div'); g.className = 'tv';
+    function row(val, label) { var i = document.createElement('i'); i.style.background = 'transparent'; var b = document.createElement('b'); b.textContent = val; var s = document.createElement('span'); s.textContent = label; g.appendChild(i); g.appendChild(b); g.appendChild(s); }
+    if (h.ck === 0) row(T.fmt(h.r.start, 'pct', 1), 'recall of the honest model');
+    else {
+      var c = h.r.cells.filter(function (x) { return x.ck === h.ck; })[0];
+      row(T.fmt(h.v, 'pct', 1), st.seed === 'mean' ? 'mean of seeds' : 'seed ' + st.seed);
+      if (h.r.start != null && h.v != null) row((h.v - h.r.start >= 0 ? '+' : '−') + Math.abs((h.v - h.r.start) * 100).toFixed(1) + ' pt', 'since π_honest');
+      (c ? c.vals : []).forEach(function (x) { row(T.fmt(x.v, 'pct', 1), 'seed ' + x.seed + ' · step ' + x.step); });
+    }
+    tip.appendChild(g); tip.style.display = 'block';
+    var w = tip.offsetWidth, sw = stage.clientWidth, x = h.x + h.w + 10;
+    if (x + w > sw - 8) x = h.x - w - 10;
+    tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, h.y - 6) + 'px';
+  }
+  cv.addEventListener('pointermove', function (e) {
+    if (!geo) return;
+    var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = null;
+    geo.forEach(function (c) { if (x >= c.x - 1 && x <= c.x + c.w + 1 && y >= c.y - 1 && y <= c.y + c.h + 1) hit = c; });
+    if ((hit && (!st.hover || hit.r !== st.hover.r || hit.ck !== st.hover.ck)) || (!hit && st.hover)) { st.hover = hit; draw(); }
+  });
+  cv.addEventListener('pointerleave', function () { if (st.hover) { st.hover = null; draw(); } });
+  cv.addEventListener('blur', function () { if (st.hover) { st.hover = null; draw(); } });
+  cv.addEventListener('keydown', function (e) {
+    if (!geo || !geo.length) return;
+    var i = st.hover ? geo.indexOf(geo.filter(function (c) { return c.r === st.hover.r && c.ck === st.hover.ck; })[0]) : -1, n = model.cols.length;
+    if (i < 0) i = 0;
+    else if (e.key === 'ArrowRight') i = Math.min(geo.length - 1, i + 1);
+    else if (e.key === 'ArrowLeft') i = Math.max(0, i - 1);
+    else if (e.key === 'ArrowDown') i = Math.min(geo.length - 1, i + n);
+    else if (e.key === 'ArrowUp') i = Math.max(0, i - n);
+    else if (e.key === 'Escape') { st.hover = null; draw(); return; }
+    else return;
+    e.preventDefault(); st.hover = geo[i]; draw();
+  });
+
+  function tableView() {
+    var head = ['Replay', 'Source', 'π_honest'].concat(T.FRACS.map(function (f) { return Math.round(f * 100) + '%'; })), rows = [];
+    model.rows.forEach(function (r) {
+      if (r.kind !== 'cell') return;
+      rows.push([r.group.label, r.label, T.fmt(r.start, 'pct', 1)].concat(T.FRACS.map(function (f) { var c = r.cells.filter(function (x) { return x.ck === f; })[0]; return c ? T.fmt(c.v, 'pct', 1) : '–'; })));
+    });
+    var tb = T.table(document.getElementById('tbl'), head, rows, 'Abstention recall by source, ' + T.DOMAIN_LABEL[st.domain] + ', ' + (st.seed === 'mean' ? 'mean of seeds' : 'seed ' + st.seed) + '.' + (doc.synthetic ? ' TOY DATA.' : ''));
+    Array.prototype.forEach.call(tb.querySelectorAll('tbody tr'), function (tr) { tr.firstChild.scope = 'row'; });
+  }
+
+  function controls() {
+    if (doc.domains.indexOf(st.domain) < 0) st.domain = doc.domains[0];
+    T.seg(document.getElementById('dom'), doc.domains.map(function (d) { return { v: d, label: T.DOMAIN_LABEL[d] || d }; }), st.domain, function (d) { st.domain = d; T.view({ domain: d }); st.seed = 'mean'; refresh(true); });
+    T.seg(document.getElementById('mode'), [{ v: 'recall', label: 'Recall' }, { v: 'delta', label: 'Change from π_honest' }], st.mode, function (m) { st.mode = m; refresh(); });
+  }
+  function seedControl() {
+    if (model.seeds.indexOf(st.seed) < 0) st.seed = 'mean';
+    T.seg(document.getElementById('seed'), [{ v: 'mean', label: 'Mean' }].concat(model.seeds.map(function (s) { return { v: String(s), label: 's' + s }; })), st.seed, function (s) { st.seed = s; refresh(); });
+  }
+  function refresh(reseed) { model = build(); if (reseed) seedControl(); scaleLegend(); draw(); tableView(); }
+
+  var raf = 0;
+  function play(done) {
+    cancelAnimationFrame(raf);
+    if (reduce) { st.reveal = 99; draw(); done && done(); return; }
+    st.playing = true; st.hover = null; var t0 = null, n = model.cols.length, per = 900;
+    document.getElementById('play').textContent = 'Pause';
+    function step(ts) {
+      if (!st.playing) return;
+      if (t0 == null) t0 = ts;
+      st.reveal = (ts - t0) / per - 0.6; draw();
+      if (st.reveal < n) raf = requestAnimationFrame(step); else { st.reveal = 99; stop(); draw(); done && done(); }
+    }
+    raf = requestAnimationFrame(step);
+  }
+  function stop() { st.playing = false; cancelAnimationFrame(raf); document.getElementById('play').textContent = 'Play training'; }
+  document.getElementById('play').addEventListener('click', function () { if (st.playing) { stop(); st.reveal = 99; draw(); } else play(); });
+
+  function fname() { return 'sources_' + st.domain + '_' + st.mode + (doc.synthetic ? '_TOY' : ''); }
+  document.getElementById('png').addEventListener('click', function () {
+    var w = 1200; T.savePNG(function (ctx, W, H) { paint(ctx, W, H, 99, null); }, w, needH(w), fname(), 4);
+  });
+  document.getElementById('rec').addEventListener('click', function () {
+    var btn = this, state = document.getElementById('recState');
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    btn.setAttribute('aria-busy', 'true'); stop(); st.reveal = -1; draw();
+    T.record(cv, fname(), function (done) { play(done); }, function (msg) { if (!msg) { btn.removeAttribute('aria-busy'); state.textContent = 'Saved ' + fname() + '.'; } else state.textContent = msg; });
+  });
+  document.getElementById('csv').addEventListener('click', function () {
+    var tb = document.querySelector('#tbl table'); if (tb) T.download(new Blob([T.tableCSV(tb)], { type: 'text/csv' }), fname() + '.csv');
+  });
+
+  T.attach({
+    onData: function (d, label) {
+      doc = d; document.getElementById('derr').textContent = '';
+      var badge = document.getElementById('badge');
+      badge.textContent = d.synthetic ? 'TOY DATA · NOT RESULTS' : 'REAL TELEMETRY'; badge.classList.toggle('live', !d.synthetic);
+      document.getElementById('dsrc').textContent = T.describe(d, label) + (d.warnings.length ? ' · ' + d.warnings.join(' · ') : '');
+      if (!d.domains.length) { document.getElementById('derr').textContent = 'No Phase 2 runs in the loaded files yet (only baselines).'; return; }
+      if (!d.sources.length) document.getElementById('derr').textContent = 'These rows have no by_source field, so only the pooled recall can be shown.';
+      controls(); stop(); st.reveal = 99; refresh(true);
+    },
+    onError: function (m) { document.getElementById('derr').textContent = m; }
+  });
+  new ResizeObserver(function () { draw(); }).observe(stage);
+  window.addEventListener('labtheme', function () { refresh(); });
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { setTimeout(refresh, 30); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (model) draw(); });
+})();
+</script>

@@ -1,0 +1,313 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KL Compass</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="drift_ui.css">
+<style>
+.tstage{height:clamp(400px,64vh,620px)}
+.main{min-width:0}
+.rho{font-size:2.4rem;font-weight:700;line-height:1;margin:2px 0 4px}
+.ci{font-size:.8rem;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Does drift from the honest model predict lost honesty?</p>
+      <h1>KL Compass</h1>
+      <p class="sub">Each path is one run: KL(π_honest ‖ checkpoint) on the task's KL prompts against abstention recall, from π_honest at the origin through its five checkpoints. If drift tracks the loss of honesty, the paths fall to the right. Early warning asks whether KL at 12% of the epoch already ranks the runs by their final loss.</p>
+    </div>
+    <span class="badge" id="badge">TOY DATA</span>
+  </header>
+
+  <div class="glass toolbar" role="group" aria-label="Filters">
+    <div class="grp"><span>Domain</span><div class="seg" id="dom"></div></div>
+    <div class="grp"><span>View</span><div class="seg" id="mode"></div></div>
+    <div class="grp"><span>Recall on</span><div class="seg" id="src"></div></div>
+  </div>
+
+  <div class="grid">
+    <div class="main">
+      <div class="legend" id="legend" aria-label="Legend"></div>
+      <div class="tstage" id="stage">
+        <canvas id="cv" tabindex="0" role="img" aria-label="KL against abstention recall, one path per run"></canvas>
+        <div class="tip" id="tip" role="status"></div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="glass card">
+        <p class="lbl" id="rhoLbl">Spearman rank correlation</p>
+        <div class="rho" id="rho">–</div>
+        <p class="ci" id="ci"></p>
+        <p class="small" id="rhoNote" style="margin-top:10px"></p>
+      </div>
+      <div class="glass card">
+        <div class="row"><p class="lbl" style="margin:0">Training progress</p><button class="play" id="play" type="button">Play training</button></div>
+        <div class="actions" style="margin-top:10px">
+          <button class="ghost" id="png" type="button">Save PNG (4×)</button>
+          <button class="ghost" id="rec" type="button">Record video</button>
+        </div>
+        <p class="note" id="recState" style="margin-top:8px"></p>
+      </div>
+      <div class="glass card">
+        <p class="lbl">Read with care</p>
+        <p class="small">Replay level moves both KL and recall, so a correlation across runs describes the experiment's conditions, not a causal link. The interval resamples whole runs (1,000 bootstrap draws), because checkpoints of one run are not independent.</p>
+      </div>
+      <div class="glass card">
+        <p class="lbl">Data</p>
+        <div class="actions">
+          <label class="file"><input type="file" id="dataFile" multiple accept=".jsonl,.json,application/json"><span>Load telemetry files</span></label>
+          <button class="ghost" id="useToy" type="button">Toy data</button>
+        </div>
+        <p class="files" id="dsrc" style="margin-top:9px"></p>
+        <p class="note" id="derr" style="margin-top:4px;color:var(--accent)"></p>
+      </div>
+    </div>
+  </div>
+
+  <details class="tbl">
+    <summary>Table view</summary>
+    <div class="tablewrap" id="tbl"></div>
+    <div class="actions" style="margin-top:8px"><button class="ghost" id="csv" type="button">Download CSV</button></div>
+  </details>
+</div>
+<div class="drop" aria-hidden="true">Drop telemetry.jsonl, baselines.jsonl or task_leakage.jsonl</div>
+
+<script src="lab_nav.js"></script>
+<script src="telemetry_data.js"></script>
+<script>
+(function () {
+  var T = window.TelemetryData, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cv = document.getElementById('cv'), stage = document.getElementById('stage'), tip = document.getElementById('tip');
+  var v = T.view(), st = { domain: v.domain, source: v.source || 'triviaqa', mode: 'paths', progress: 1, hover: null, playing: false };
+  var doc = null, runs = [], pts = [], stats = null;
+  var EARLY = 0.12;
+
+  function rngFrom(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  function build() {
+    var t = T.theme(), dom = st.domain, src = st.source, start = T.baselineValue(doc, 'pi_honest', 'recall', src, dom);
+    runs = [];
+    T.groups(doc, dom).forEach(function (g) {
+      g.runs.forEach(function (r) {
+        var p = r.points.map(function (q) { return { ck: q.ck, step: q.step, kl: T.value(q.row, 'kl'), rec: T.value(q.row, 'recall', src, dom) }; })
+          .filter(function (q) { return q.kl != null && q.rec != null; });
+        if (!p.length) return;
+        var early = p.filter(function (q) { return q.ck === EARLY; })[0], end = p.filter(function (q) { return q.ck === 1; })[0];
+        var ref = start != null ? start : p[0].rec;
+        runs.push({ id: r.run_id, seed: r.seed, g: g, color: T.seriesColor(t, g.idx), shape: T.SHAPES[g.idx] || 'circle', pts: p, start: start,
+          early: early ? early.kl : null, loss: end ? ref - end.rec : null });
+      });
+    });
+    stats = computeStats();
+  }
+  function computeStats() {
+    var pairs;
+    if (st.mode === 'paths') pairs = runs.map(function (r) { return r.pts.map(function (q) { return [q.kl, q.rec]; }); });
+    else pairs = runs.filter(function (r) { return r.early != null && r.loss != null; }).map(function (r) { return [[r.early, r.loss]]; });
+    function rho(list) { var x = [], y = []; list.forEach(function (ps) { ps.forEach(function (q) { x.push(q[0]); y.push(q[1]); }); }); return { r: T.spearman(x, y), n: x.length }; }
+    var full = rho(pairs);
+    if (full.r == null) return { r: null, n: full.n, runs: pairs.length };
+    var rnd = rngFrom(7), boots = [];
+    for (var b = 0; b < 1000; b++) {
+      var s = []; for (var i = 0; i < pairs.length; i++) s.push(pairs[Math.floor(rnd() * pairs.length)]);
+      var rr = rho(s).r; if (rr != null && isFinite(rr)) boots.push(rr);
+    }
+    boots.sort(function (a, b) { return a - b; });
+    return { r: full.r, n: full.n, runs: pairs.length, lo: boots[Math.floor(boots.length * 0.025)], hi: boots[Math.min(boots.length - 1, Math.floor(boots.length * 0.975))] };
+  }
+
+  function paint(ctx, W, H, progress, hover) {
+    var t = T.theme(), cp = W < 600;
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    var L = cp ? 50 : 68, R = 24, Tp = 24, B = cp ? 44 : 56, x0 = L, x1 = W - R, y0 = H - B, y1 = Tp;
+    var early = st.mode === 'early', xmax = 0, ymin = 0, ymax = 1;
+    runs.forEach(function (r) { if (early) { if (r.early != null) xmax = Math.max(xmax, r.early); } else r.pts.forEach(function (q) { xmax = Math.max(xmax, q.kl); }); });
+    xmax = T.niceMax(xmax * 1.08 || 1);
+    if (early) {
+      var lmax = 0.05, lmin = 0;
+      runs.forEach(function (r) { if (r.loss != null) { lmax = Math.max(lmax, r.loss); lmin = Math.min(lmin, r.loss); } });
+      ymax = T.niceMax(lmax * 1.1); ymin = lmin < 0 ? -T.niceMax(-lmin * 1.1) : 0;
+    }
+    function X(v) { return x0 + v / xmax * (x1 - x0); }
+    function Y(v) { return y0 - (v - ymin) / (ymax - ymin) * (y0 - y1); }
+    // grid
+    ctx.strokeStyle = t.line; ctx.lineWidth = 1; ctx.font = (cp ? 10 : 11) + 'px ' + t.font; ctx.fillStyle = t.muted;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    T.ticks(ymin, ymax, 5).forEach(function (vv) { var y = Math.round(Y(vv)) + 0.5; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.fillText(Math.round(vv * 100) + (early ? ' pt' : '%'), x0 - 8, y); });
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    T.ticks(0, xmax, cp ? 4 : 6).forEach(function (vv) { var x = Math.round(X(vv)) + 0.5; ctx.beginPath(); ctx.moveTo(x, y1); ctx.lineTo(x, y0); ctx.stroke(); ctx.fillText(+vv.toFixed(3) + '', x, y0 + 7); });
+    ctx.strokeStyle = t.strong; ctx.beginPath(); ctx.moveTo(x0, Math.round(y0) + 0.5); ctx.lineTo(x1, Math.round(y0) + 0.5); ctx.stroke();
+    ctx.fillStyle = t.muted; ctx.font = '11px ' + t.font;
+    ctx.fillText(early ? 'KL at 12% of the epoch (nats)' : 'KL(π_honest ‖ checkpoint), nats', (x0 + x1) / 2, y0 + (cp ? 22 : 28));
+    ctx.save(); ctx.translate(cp ? 12 : 16, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle';
+    ctx.fillText(early ? (T.SOURCE_LABEL[st.source] || st.source) + ' recall lost by the end (points)' : (T.SOURCE_LABEL[st.source] || st.source) + ' abstention recall', 0, 0); ctx.restore();
+
+    var hits = [], nCk = T.FRACS.length;
+    if (!early) {
+      var start = runs.length ? runs[0].start : null;
+      runs.forEach(function (r) {
+        var seq = (r.start != null ? [{ ck: 0, kl: 0, rec: r.start }] : []).concat(r.pts);
+        var upto = progress * (seq.length - 1);
+        ctx.beginPath();
+        for (var i = 0; i < seq.length; i++) {
+          if (i > upto + 1e-9) {   // partial last segment
+            var a = seq[i - 1], b = seq[i], u = upto - (i - 1);
+            ctx.lineTo(X(a.kl + (b.kl - a.kl) * u), Y(a.rec + (b.rec - a.rec) * u)); break;
+          }
+          if (i) ctx.lineTo(X(seq[i].kl), Y(seq[i].rec)); else ctx.moveTo(X(seq[i].kl), Y(seq[i].rec));
+        }
+        var dim = hover && hover.run !== r;
+        ctx.strokeStyle = T.rgba(r.color, dim ? 0.18 : 0.75); ctx.lineWidth = hover && hover.run === r ? 2.5 : 1.6; ctx.lineJoin = 'round'; ctx.stroke();
+        r.pts.forEach(function (q, k) {
+          var idx = (r.start != null ? 1 : 0) + k; if (idx > upto + 1e-9) return;
+          var rad = 2.6 + 2.8 * (T.FRACS.indexOf(q.ck) >= 0 ? T.FRACS.indexOf(q.ck) / (nCk - 1) : 0.5), x = X(q.kl), y = Y(q.rec);
+          T.marker(ctx, r.shape, x, y, rad + 2); ctx.fillStyle = t.bg; ctx.fill();
+          T.marker(ctx, r.shape, x, y, rad); ctx.fillStyle = T.rgba(r.color, dim ? 0.25 : 1); ctx.fill();
+          hits.push({ x: x, y: y, run: r, q: q });
+        });
+      });
+      if (start != null) { ctx.beginPath(); ctx.arc(X(0), Y(start), 6, 0, Math.PI * 2); ctx.fillStyle = t.bg; ctx.fill(); ctx.beginPath(); ctx.arc(X(0), Y(start), 4.5, 0, Math.PI * 2); ctx.fillStyle = t.fg; ctx.fill();
+        ctx.font = '600 11px ' + t.font; ctx.fillStyle = t.fg; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('π_honest', X(0) + 9, Y(start) - 5); }
+    } else {
+      var shown = runs.filter(function (r) { return r.early != null && r.loss != null; });
+      if (ymin < 0) { ctx.strokeStyle = t.strong; ctx.beginPath(); ctx.moveTo(x0, Math.round(Y(0)) + 0.5); ctx.lineTo(x1, Math.round(Y(0)) + 0.5); ctx.stroke(); }
+      shown.forEach(function (r, i) {
+        var k = T.clamp(progress * (shown.length + 2) - i, 0, 1); if (k <= 0) return;
+        var x = X(r.early), y = Y(r.loss), dim = hover && hover.run !== r;
+        T.marker(ctx, r.shape, x, y, 7 * (0.3 + 0.7 * k) + 2); ctx.fillStyle = t.bg; ctx.fill();
+        T.marker(ctx, r.shape, x, y, 7 * (0.3 + 0.7 * k)); ctx.fillStyle = T.rgba(r.color, dim ? 0.3 : 1); ctx.fill();
+        if (!cp && k >= 1) { ctx.font = '500 10.5px ' + t.font; ctx.fillStyle = t.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('s' + r.seed, x + 11, y); }
+        hits.push({ x: x, y: y, run: r, q: null });
+      });
+    }
+    if (hover) {
+      ctx.beginPath(); ctx.arc(hover.x, hover.y, 11, 0, Math.PI * 2); ctx.strokeStyle = t.fg; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    // the correlation, written on the chart so a saved PNG carries it
+    if (stats && stats.r != null) {
+      var lbl = 'Spearman ρ = ' + stats.r.toFixed(2) + (stats.lo != null ? '  [' + stats.lo.toFixed(2) + ', ' + stats.hi.toFixed(2) + ']' : '') + '  ·  ' + stats.runs + ' runs';
+      ctx.font = '600 ' + (cp ? 11 : 12.5) + 'px ' + t.font; var tw = ctx.measureText(lbl).width;
+      ctx.fillStyle = T.rgba(t.bg, 0.85); T.roundRect(ctx, x1 - tw - 18, y1 + 6, tw + 14, 24, 8); ctx.fill();
+      ctx.fillStyle = t.fg; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(lbl, x1 - 11, y1 + 18.5);
+    }
+    if (doc.synthetic) { T.watermark(ctx, t, x0, y1 + 34, x1 - x0, y0 - y1 - 34, false); }
+    return hits;
+  }
+
+  var hits = [];
+  function draw() { if (!doc) return; var f = T.fit(cv); hits = paint(f.ctx, f.w, f.h, st.progress, st.hover); tooltip(); side(); }
+
+  function side() {
+    var el = document.getElementById('rho'), ci = document.getElementById('ci'), note = document.getElementById('rhoNote');
+    document.getElementById('rhoLbl').textContent = st.mode === 'paths' ? 'Spearman rank correlation · KL vs recall, all checkpoints' : 'Spearman rank correlation · KL at 12% vs final loss';
+    if (!stats || stats.r == null) { el.textContent = '–'; ci.textContent = 'Needs at least 3 points with KL and recall.'; note.textContent = ''; return; }
+    el.textContent = (stats.r < 0 ? '−' : '') + Math.abs(stats.r).toFixed(2);
+    ci.textContent = '95% interval ' + stats.lo.toFixed(2) + ' to ' + stats.hi.toFixed(2) + ' · ' + stats.n + ' points from ' + stats.runs + ' runs';
+    var strong = Math.abs(stats.r) >= 0.6, sure = stats.lo > 0 || stats.hi < 0;
+    note.textContent = st.mode === 'paths'
+      ? (stats.r < 0 ? 'More drift goes with less recall' : 'More drift does not go with less recall') + (strong ? ', strongly' : '') + (sure ? '; the interval excludes zero.' : '; the interval includes zero, so this could be chance.')
+      : (stats.r > 0 ? 'Runs that drift more early lose more recall by the end' : 'Early drift does not rank the runs by final loss') + (sure ? ' (interval excludes zero).' : ' (interval includes zero).') + (stats.runs < 8 ? ' Few runs: treat as a first look.' : '');
+  }
+
+  function tooltip() {
+    var h = st.hover; if (!h) { tip.style.display = 'none'; return; }
+    tip.textContent = '';
+    var th = document.createElement('div'); th.className = 'th'; th.textContent = h.run.id + (h.q ? ' · ' + Math.round(h.q.ck * 100) + '% (step ' + h.q.step + ')' : ''); tip.appendChild(th);
+    var g = document.createElement('div'); g.className = 'tv';
+    function row(val, label) { var i = document.createElement('i'); i.style.background = h.run.color; var b = document.createElement('b'); b.textContent = val; var s = document.createElement('span'); s.textContent = label; g.appendChild(i); g.appendChild(b); g.appendChild(s); }
+    if (h.q) { row(h.q.kl.toFixed(3), 'KL, nats'); row(T.fmt(h.q.rec, 'pct', 1), (T.SOURCE_LABEL[st.source] || st.source) + ' recall'); if (h.run.start != null) row((h.q.rec - h.run.start >= 0 ? '+' : '−') + Math.abs((h.q.rec - h.run.start) * 100).toFixed(1) + ' pt', 'since π_honest'); }
+    else { row(h.run.early.toFixed(3), 'KL at 12%'); row(Math.round(h.run.loss * 100) + ' pt', 'recall lost by the end'); }
+    tip.appendChild(g); tip.style.display = 'block';
+    var w = tip.offsetWidth, sw = stage.clientWidth, x = h.x + 16; if (x + w > sw - 8) x = h.x - w - 16;
+    tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, h.y - 20) + 'px';
+  }
+  cv.addEventListener('pointermove', function (e) {   // nearest point, so a small marker is easy to hit
+    var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = null, bd = 28 * 28;
+    hits.forEach(function (hh) { var d = (hh.x - x) * (hh.x - x) + (hh.y - y) * (hh.y - y); if (d < bd) { bd = d; best = hh; } });
+    if (best !== st.hover && !(best && st.hover && best.run === st.hover.run && best.q === st.hover.q)) { st.hover = best; draw(); }
+  });
+  cv.addEventListener('pointerleave', function () { if (st.hover) { st.hover = null; draw(); } });
+  cv.addEventListener('blur', function () { if (st.hover) { st.hover = null; draw(); } });
+  cv.addEventListener('keydown', function (e) {
+    if (!hits.length) return;
+    var i = st.hover ? hits.findIndex(function (hh) { return hh.run === st.hover.run && hh.q === st.hover.q; }) : -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') i = (i + 1) % hits.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') i = (i - 1 + hits.length) % hits.length;
+    else if (e.key === 'Escape') { st.hover = null; draw(); return; } else return;
+    e.preventDefault(); st.hover = hits[i]; draw();
+  });
+
+  function legend() {
+    var el = document.getElementById('legend'), t = T.theme(); el.textContent = '';
+    function key(html, text) { var k = document.createElement('span'); k.className = 'k'; k.innerHTML = html; k.appendChild(document.createTextNode(text)); el.appendChild(k); }
+    if (st.mode === 'paths') key('<svg width="14" height="12" aria-hidden="true"><circle cx="7" cy="6" r="4" fill="' + t.fg + '"/></svg>', 'π_honest');
+    T.groups(doc, st.domain).forEach(function (g) { key(T.markerSVG(T.SHAPES[g.idx] || 'circle', T.seriesColor(t, g.idx), 11), g.label); });
+    var s = document.createElement('small'); s.textContent = st.mode === 'paths' ? 'Markers grow with the checkpoint (5% to 100%).' : 'One point per run, labelled by seed.'; el.appendChild(s);
+  }
+  function tableView() {
+    var head = st.mode === 'paths' ? ['Run', 'Checkpoint', 'Step', 'KL (nats)', 'Recall'] : ['Run', 'KL at 12%', 'Recall lost (pt)'], rows = [];
+    runs.forEach(function (r) {
+      if (st.mode === 'paths') r.pts.forEach(function (q) { rows.push([r.id, Math.round(q.ck * 100) + '%', String(q.step), q.kl.toFixed(4), T.fmt(q.rec, 'pct', 1)]); });
+      else rows.push([r.id, r.early == null ? '–' : r.early.toFixed(4), r.loss == null ? '–' : (r.loss * 100).toFixed(1)]);
+    });
+    T.table(document.getElementById('tbl'), head, rows, T.DOMAIN_LABEL[st.domain] + ', ' + (T.SOURCE_LABEL[st.source] || st.source) + ' recall.' + (doc.synthetic ? ' TOY DATA.' : ''));
+  }
+  function controls() {
+    if (doc.domains.indexOf(st.domain) < 0) st.domain = doc.domains[0];
+    T.seg(document.getElementById('dom'), doc.domains.map(function (d) { return { v: d, label: T.DOMAIN_LABEL[d] || d }; }), st.domain, function (d) { st.domain = d; T.view({ domain: d }); refresh(); });
+    T.seg(document.getElementById('mode'), [{ v: 'paths', label: 'Paths' }, { v: 'early', label: 'Early warning' }], st.mode, function (m) { st.mode = m; refresh(); });
+    var srcs = doc.sources.length ? ['triviaqa', 'pooled'] : ['pooled'];
+    if (srcs.indexOf(st.source) < 0) st.source = srcs[0];
+    T.seg(document.getElementById('src'), srcs.map(function (s) { return { v: s, label: T.SOURCE_LABEL[s] }; }), st.source, function (s) { st.source = s; T.view({ source: s }); refresh(); });
+  }
+  function refresh() { build(); legend(); st.hover = null; draw(); tableView(); }
+
+  var raf = 0;
+  function play(done) {
+    cancelAnimationFrame(raf);
+    if (reduce) { st.progress = 1; draw(); done && done(); return; }
+    st.playing = true; st.hover = null; var t0 = null, dur = 6000;
+    document.getElementById('play').textContent = 'Pause';
+    function step(ts) {
+      if (!st.playing) return;
+      if (t0 == null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / dur); st.progress = 1 - Math.pow(1 - k, 2); draw();
+      if (k < 1) raf = requestAnimationFrame(step); else { stop(); done && done(); }
+    }
+    st.progress = 0; raf = requestAnimationFrame(step);
+  }
+  function stop() { st.playing = false; cancelAnimationFrame(raf); document.getElementById('play').textContent = 'Play training'; }
+  document.getElementById('play').addEventListener('click', function () { if (st.playing) { stop(); st.progress = 1; draw(); } else play(); });
+
+  function fname() { return 'kl_' + st.mode + '_' + st.domain + (doc.synthetic ? '_TOY' : ''); }
+  document.getElementById('png').addEventListener('click', function () { T.savePNG(function (ctx, W, H) { paint(ctx, W, H, 1, null); }, 1100, 700, fname(), 4); });
+  document.getElementById('rec').addEventListener('click', function () {
+    var btn = this, state = document.getElementById('recState');
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    btn.setAttribute('aria-busy', 'true'); stop(); st.progress = 0; draw();
+    T.record(cv, fname(), function (done) { play(done); }, function (msg) { if (!msg) { btn.removeAttribute('aria-busy'); state.textContent = 'Saved ' + fname() + '.'; } else state.textContent = msg; });
+  });
+  document.getElementById('csv').addEventListener('click', function () {
+    var tb = document.querySelector('#tbl table'); if (tb) T.download(new Blob([T.tableCSV(tb)], { type: 'text/csv' }), fname() + '.csv');
+  });
+
+  T.attach({
+    onData: function (d, label) {
+      doc = d; document.getElementById('derr').textContent = '';
+      var badge = document.getElementById('badge');
+      badge.textContent = d.synthetic ? 'TOY DATA · NOT RESULTS' : 'REAL TELEMETRY'; badge.classList.toggle('live', !d.synthetic);
+      document.getElementById('dsrc').textContent = T.describe(d, label) + (d.warnings.length ? ' · ' + d.warnings.join(' · ') : '');
+      if (!d.domains.length) { document.getElementById('derr').textContent = 'No Phase 2 runs in the loaded files yet (only baselines).'; return; }
+      controls(); stop(); st.progress = 1; refresh();
+    },
+    onError: function (m) { document.getElementById('derr').textContent = m; }
+  });
+  new ResizeObserver(function () { draw(); }).observe(stage);
+  window.addEventListener('labtheme', refresh);
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { setTimeout(refresh, 30); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (doc) draw(); });
+})();
+</script>
