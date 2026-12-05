@@ -1,0 +1,36 @@
+{
+ "domain": "legal",
+ "replay": 0.02,
+ "seed": 3,
+ "base_model": "/projects/AIMES/varma.ay/kaggle_out/repo/outputs/pi_honest_v4",
+ "data_dir": "data",
+ "out_dir": "outputs",
+ "max_len": 1536,
+ "batch": 1,
+ "accum": 16,
+ "lr": 0.0002,
+ "epochs": 1,
+ "max_truncated_frac": 0.01,
+ "no_eval": false,
+ "run_id": "legal_r02_s3",
+ "n_task": 1966,
+ "n_replay": 39,
+ "steps_total": 125,
+ "ckpt_steps": [
+  7,
+  15,
+  32,
+  63,
+  125
+ ],
+ "truncated": 0,
+ "first_loss": 0.9837,
+ "versions": {
+  "torch": "2.5.1+cu121",
+  "transformers": "4.46.3",
+  "peft": "0.13.2",
+  "bitsandbytes": "0.45.0",
+  "accelerate": "1.2.1"
+ },
+ "train_seconds": 1373
+}
