@@ -16,3 +16,7 @@ runs/*/kaggle_output/
 
 # built standalone viz pages
 viz/dist/
+
+# poster exports (10000 x 6750, made by tools/export_poster.py)
+poster/*.png
+poster/*.jpg

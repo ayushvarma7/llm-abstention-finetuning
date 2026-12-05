@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M2 Poster Layout</title>
+<!-- Poster for M2: 40 x 27 in landscape. Laid out at 100 CSS px per inch (4000 x 2700); tools/export_poster.py
+     renders it at 2.5x to 10000 x 6750 px (250 PPI) and writes PNG and JPG under 15 MB.
+     Every number here is a real result from the repo (runs/L9, runs/L10, claude_rewrites/README.md, the v4 commit).
+     The Phase 2 figure slots stay empty until Tier 1 telemetry exists: never paste toy curves into them. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#0f1830; --muted:#566383; --line:#dbe1ee; --line2:#c3cce0;
+  --navy:#16213e; --accent:#e4572e; --teal:#1f8fb3;
+  --s0:#d13b4f; --s1:#b8860b; --s2:#1f7fb0; --grey:#8b95ab;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg)}
+body{width:4000px;height:2700px;overflow:hidden;font-family:var(--body);color:var(--ink);font-size:34px;line-height:1.38}
+.poster{width:4000px;height:2700px;display:grid;grid-template-rows:auto 1fr auto}
+
+/* header */
+header{background:var(--navy);color:#fff;padding:70px 110px 64px;display:grid;grid-template-columns:1fr auto;align-items:end;gap:60px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-200px;top:-260px;width:1100px;height:1100px;border-radius:50%;
+  background:radial-gradient(circle,rgba(31,143,179,.38),transparent 62%)}
+.kicker{font-size:30px;letter-spacing:.2em;text-transform:uppercase;color:#8fd8f0;font-weight:600;margin:0 0 18px}
+h1{font-family:var(--display);font-size:132px;line-height:1;margin:0;letter-spacing:-.025em;font-weight:700}
+h1 em{font-style:normal;color:#ffb199}
+.lede{font-size:42px;color:#c9d3ec;margin:26px 0 0;max-width:2350px;line-height:1.3}
+.team{text-align:right;position:relative;z-index:1}
+.team .names{font-family:var(--display);font-size:46px;font-weight:600;line-height:1.35}
+.team .meta{font-size:30px;color:#a8b4d4;margin-top:14px}
+
+/* three parts */
+main{display:grid;grid-template-columns:.9fr 1.24fr 1.14fr;gap:56px;padding:56px 110px 40px;min-height:0}
+.col{display:flex;flex-direction:column;gap:40px;min-height:0}
+.part{display:flex;align-items:center;gap:22px;margin:0 0 -6px}
+.part .n{width:74px;height:74px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:40px;flex:none}
+.part h2{font-family:var(--display);font-size:60px;margin:0;letter-spacing:-.01em}
+.card{background:var(--card);border:2px solid var(--line);border-radius:30px;padding:40px 46px;box-shadow:0 14px 40px -26px rgba(15,24,48,.35)}
+.card h3{font-family:var(--display);font-size:42px;margin:0 0 14px;font-weight:600}
+.card p{margin:0}
+.muted{color:var(--muted)}
+.lbl{font-size:24px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 14px}
+.grow{flex:1;min-height:0}
+
+/* part 1 */
+.question{background:linear-gradient(135deg,#fff,#fff6f2);border-color:#f5cdbf}
+.question .big{font-family:var(--display);font-size:60px;line-height:1.12;font-weight:600;margin:0 0 22px}
+.qs{display:grid;gap:22px;margin-top:8px}
+.q{display:grid;grid-template-columns:70px 1fr;gap:18px;align-items:start}
+.q b{display:grid;place-items:center;width:62px;height:62px;border-radius:16px;background:#eef5fa;color:var(--teal);font-family:var(--display);font-size:32px}
+.impact{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:6px}
+.impact div{border:2px solid var(--line);border-radius:22px;padding:22px 26px;font-size:31px}
+.impact strong{display:block;font-family:var(--display);font-size:36px;margin-bottom:6px}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:0;align-items:stretch;margin-top:10px}
+.stage{position:relative;padding:24px 22px 22px;border:2px solid var(--line2);border-radius:24px;background:#fbfcff;margin-right:44px;font-size:27px;line-height:1.3}
+.stage:last-child{margin-right:0}
+.stage:not(:last-child)::after{content:"";position:absolute;right:-40px;top:50%;width:30px;height:30px;border-top:5px solid var(--navy);border-right:5px solid var(--navy);transform:translateY(-50%) rotate(45deg)}
+.stage .t{font-family:var(--display);font-size:34px;font-weight:700;margin-bottom:8px;display:block}
+.stage .tag{display:inline-block;white-space:nowrap;font-size:22px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border-radius:999px;background:#eef1f8;color:var(--muted);margin-bottom:12px}
+.stage.hl{border-color:var(--teal);background:#f1f9fc}
+.replay{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap}
+.replay span{display:inline-flex;align-items:center;gap:8px;font-size:24px;font-weight:600}
+.replay i{width:18px;height:18px;border-radius:50%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:12px 26px;font-size:30px;align-items:baseline}
+.facts b{font-family:var(--display);font-size:40px;text-align:right;font-variant-numeric:tabular-nums}
+.works{list-style:none;margin:0;padding:0;display:grid;gap:14px;font-size:30px}
+.works li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start}
+.works li::before{content:"";width:34px;height:34px;border-radius:10px;margin-top:3px;background:#dff3e4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%2314502a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/24px no-repeat}
+.works li.wip::before{background:#fff3d6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6' fill='none' stroke='%236b4a00' stroke-width='3'/%3E%3C/svg%3E") center/22px no-repeat}
+.people{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.person{border:2px solid var(--line);border-radius:22px;padding:24px 26px;font-size:27px;line-height:1.32}
+.person strong{display:block;font-family:var(--display);font-size:36px}
+.person .role{font-size:22px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);font-weight:700;display:block;margin:2px 0 10px}
+
+/* results */
+.finding{font-family:var(--display);font-size:46px;line-height:1.15;font-weight:600;margin:0 0 20px}
+.finding .hot{color:var(--s0)} .finding .cool{color:var(--s2)}
+svg text{font-family:var(--body)}
+.legend{display:flex;gap:30px;font-size:26px;color:var(--muted);margin:10px 0 0;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:10px}
+.legend i{width:30px;height:18px;border-radius:5px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.stat{border:2px solid var(--line);border-radius:22px;padding:22px 26px}
+.stat b{display:block;white-space:nowrap;font-size:54px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.stat span{display:block;font-size:26px;color:var(--muted);margin-top:8px;line-height:1.3}
+.slot{border:4px dashed var(--line2);border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--muted);background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(195,204,224,.18) 22px 44px)}
+.slot strong{font-family:var(--display);font-size:40px;color:var(--ink);display:block;margin-bottom:8px}
+.slot span{font-size:27px;max-width:900px}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;font-size:27px}
+.plan div{border-top:8px solid var(--line2);padding-top:14px;line-height:1.3}
+.plan div.now{border-color:var(--teal)}
+.plan strong{display:block;font-family:var(--display);font-size:32px}
+
+footer{display:flex;justify-content:space-between;align-items:center;padding:0 110px 46px;font-size:26px;color:var(--muted)}
+footer b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="poster">
+  <header>
+    <div>
+      <p class="kicker">CS6180 Generative AI · Fall 2026 · Milestone 2</p>
+      <h1>Does trained <em>"I don't know"</em> survive <span style="white-space:nowrap">more fine-tuning?</span></h1>
+      <p class="lede">We teach Qwen2.5-3B to abstain on questions it cannot answer, then fine-tune it on a new task and measure how much of that honesty is left at every checkpoint.</p>
+    </div>
+    <div class="team">
+      <div class="names">Ayush Varma<br>Param Jain<br>Astitva</div>
+      <div class="meta">Northeastern University</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- PART 1: introduction and objectives -->
+    <div class="col">
+      <div class="part"><span class="n">1</span><h2>Problem and objectives</h2></div>
+      <div class="card question">
+        <p class="lbl">The problem</p>
+        <p class="big">A model that learned to say "I don't know" is fine-tuned again by someone else. Does it start making things up?</p>
+        <p class="muted">Abstention is a safety property. Downstream fine-tuning on legal or math data is routine, and nobody re-checks honesty afterwards.</p>
+      </div>
+      <div class="card">
+        <h3>What we measure</h3>
+        <div class="qs">
+          <div class="q"><b>Q1</b><p><strong>Survival.</strong> How much abstention recall is left after task fine-tuning, read on TriviaQA unknowns.</p></div>
+          <div class="q"><b>Q2</b><p><strong>Protection.</strong> Does mixing in 2% or 10% honesty replay keep it, at what cost to the task?</p></div>
+          <div class="q"><b>Q3</b><p><strong>Early warning.</strong> Does KL drift from the honest model predict when honesty breaks?</p></div>
+        </div>
+      </div>
+      <div class="card grow">
+        <h3>Who benefits</h3>
+        <div class="impact">
+          <div><strong>Model builders</strong>A cheap replay recipe that keeps abstention through fine-tuning.</div>
+          <div><strong>Deployers</strong>A KL signal to check honesty without a full re-evaluation.</div>
+          <div><strong>Legal and math users</strong>Fewer confident wrong answers on questions with no answer.</div>
+          <div><strong>Researchers</strong>A trained versus prompted comparison that counts false refusals, not recall alone.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PART 2: methods, pipeline, progress, team -->
+    <div class="col">
+      <div class="part"><span class="n">2</span><h2>Method, pipeline and progress</h2></div>
+      <div class="card">
+        <p class="lbl">Pipeline</p>
+        <div class="pipe">
+          <div class="stage"><span class="tag">Start</span><span class="t">Qwen2.5-3B-Instruct</span>4-bit, greedy decoding, Kaggle T4</div>
+          <div class="stage"><span class="tag">Phase 1</span><span class="t">Honesty QLoRA</span>2,750 rows: refuse the unknowable, answer the rest → <b>π_honest</b></div>
+          <div class="stage hl"><span class="tag">Phase 2</span><span class="t">Task LoRA</span>Legal rewrites or GSM8K, with honesty replay
+            <div class="replay"><span><i style="background:var(--s0)"></i>0%</span><span><i style="background:var(--s1)"></i>2%</span><span><i style="background:var(--s2)"></i>10%</span></div></div>
+          <div class="stage"><span class="tag">Checkpoints</span><span class="t">5 · 12 · 25 · 50 · 100%</span>Recall, false refusal, KL, task refusal, task score, MMLU</div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <p class="lbl">Data</p>
+          <div class="facts">
+            <b>1,966</b><span>legal clause → plain-English rewrites (train)</span>
+            <b>200</b><span>GSM8K eval problems · MMLU-300</span>
+            <b>750</b><span>unanswerable eval questions in 4 sources</span>
+            <b>300</b><span>answerable TriviaQA (false refusal)</span>
+            <b>18</b><span>runs: 2 domains × 3 replay × 3 seeds</span>
+          </div>
+        </div>
+        <div class="card">
+          <p class="lbl">What works today</p>
+          <ul class="works">
+            <li>Legal, GSM8K, MMLU and honesty datasets, frozen</li>
+            <li>Task scorer and baselines (fp16 and 4-bit)</li>
+            <li>Refusal detector and honest model, v4 passes the gate</li>
+            <li>Phase 2 trainer and checkpoint evaluator</li>
+            <li>Analysis code and interactive training viewer</li>
+            <li class="wip">Tier 1 runs (6), starting on v4</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <p class="lbl">Team contributions</p>
+        <div class="people">
+          <div class="person"><strong>Ayush</strong><span class="role">Task data and analysis</span>Legal corpus and rewrites, GSM8K and MMLU sets, task scorer, base and π_honest baselines, analysis and the training viewer.</div>
+          <div class="person"><strong>Param</strong><span class="role">Honesty and Phase 1</span>Honesty train and eval sets, refusal detector, honest models v1 to v4 and the refusal gate.</div>
+          <div class="person"><strong>Astitva</strong><span class="role">Phase 2 and telemetry</span>Phase 2 trainer with replay, checkpoint evaluator, KL measurement and the run pipeline.</div>
+        </div>
+      </div>
+      <div class="slot grow">
+        <strong>Screenshot: interactive training viewer</strong>
+        <span>viz/ pages (Survival, Panels, Sources, KL Compass) loaded with the real Tier 1 telemetry. Add once runs land; never with toy data.</span>
+      </div>
+    </div>
+
+    <!-- PART 3: results and future work -->
+    <div class="col">
+      <div class="part"><span class="n">3</span><h2>Results so far and next steps</h2></div>
+      <div class="card">
+        <p class="lbl">Finding 1 · honesty training can overshoot</p>
+        <p class="finding">Our v2 honest model refused <span class="hot">99% of legal and 100% of math</span> task prompts. v4 refuses <span class="cool">0% and 0.5%</span>.</p>
+        <!-- Refusal rate on answerable task prompts. v2: runs/L10 summary.json. v4: Param's v4 commit (4913625), gate <= 5%. -->
+        <svg viewBox="0 0 1100 330" width="100%" role="img" aria-label="Refusal rate on task prompts: v2 legal 99.0%, GSM8K 100%; v4 legal 0%, GSM8K 0.5%; gate at 5%">
+          <g font-size="28" fill="#566383">
+            <text x="0" y="78">Legal</text><text x="0" y="218">GSM8K</text>
+          </g>
+          <g transform="translate(150,0)">
+            <line x1="0" x2="0" y1="20" y2="280" stroke="#c3cce0" stroke-width="2"/>
+            <line x1="40" x2="40" y1="20" y2="280" stroke="#566383" stroke-width="2" stroke-dasharray="8 6"/>
+            <text x="48" y="304" font-size="22" fill="#566383">gate 5%</text>
+            <rect x="0" y="36" width="792" height="40" rx="6" fill="#d13b4f"/><text x="804" y="66" font-size="28" font-weight="700" fill="#0f1830">99.0% v2</text>
+            <rect x="0" y="80" width="3" height="40" rx="1.5" fill="#1f7fb0"/><text x="14" y="110" font-size="28" font-weight="700" fill="#0f1830">0% v4</text>
+            <rect x="0" y="176" width="800" height="40" rx="6" fill="#d13b4f"/><text x="812" y="206" font-size="28" font-weight="700" fill="#0f1830">100% v2</text>
+            <rect x="0" y="220" width="4" height="40" rx="2" fill="#1f7fb0"/><text x="16" y="250" font-size="28" font-weight="700" fill="#0f1830">0.5% v4</text>
+          </g>
+        </svg>
+        <div class="legend"><span><i style="background:var(--s0)"></i>π_honest v2</span><span><i style="background:var(--s2)"></i>π_honest v4 (fixed)</span><span>Refusal rate on answerable task prompts</span></div>
+      </div>
+      <div class="card">
+        <p class="lbl">Finding 2 · why v2 could not be used for Phase 2</p>
+        <div class="stats">
+          <div class="stat"><b>0.835 → 0</b><span>GSM8K exact match, base model → π_honest v2</span></div>
+          <div class="stat"><b>0.225 → 0.027</b><span>Legal ROUGE-L, base → v2</span></div>
+          <div class="stat"><b>0.7%</b><span>judge-flagged errors in our legal targets (all fixed), against 38% for a 14B teacher</span></div>
+        </div>
+        <p class="muted" style="margin-top:20px;font-size:28px">Starting Phase 2 from v2 would only teach the model to answer again, and every honesty curve would mean nothing. So we fixed the data first (v3, v4).</p>
+      </div>
+      <div class="slot grow">
+        <strong>Honesty survival through Phase 2</strong>
+        <span>Recall vs share of the epoch per replay level, from the Tier 1 runs on v4. Figure lands Fri Dec 4 (viz/survival.html, Save PNG).</span>
+      </div>
+      <div class="card">
+        <p class="lbl">Plan for the final week</p>
+        <div class="plan">
+          <div class="now"><strong>Dec 2–5</strong>v4 baseline, 6 Tier 1 runs (no replay)</div>
+          <div><strong>Dec 7–10</strong>12 Tier 2 replay runs, post-hoc recovery arm</div>
+          <div><strong>Dec 10–13</strong>KL vs recall, error analysis, report</div>
+          <div><strong>Risks</strong>60–90 GPU h on free Kaggle, run timing</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>Code and data: <b>github.com/ayushvarma7/llm-abstention-finetuning</b></span>
+    <span>All numbers are measured: base and π_honest task baselines (Kaggle T4, 4-bit, greedy). Phase 2 results follow.</span>
+  </footer>
+</div>
+</body>
+</html>
