@@ -335,6 +335,7 @@
     window.addEventListener('dragleave', function (e) { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
     window.addEventListener('drop', function (e) { e.preventDefault(); document.body.classList.remove('dragging'); if (e.dataTransfer && e.dataTransfer.files.length) readAll(e.dataTransfer.files, e.shiftKey); });
 
+    if (g.PRELOADED_TELEMETRY && g.PRELOADED_TELEMETRY.length) { use(g.PRELOADED_TELEMETRY, false); return; }   // set by tools/build_phase2_viz.py
     var kept = stored(KEEP);
     if (kept && kept.length) { use(kept, false); return; }
     use([{ name: 'toy telemetry', text: toyText() }], false);
