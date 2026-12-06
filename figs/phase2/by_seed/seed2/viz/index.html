@@ -1,0 +1,290 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honesty Drift Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Shared look for the layer-drift pages: a dark "observatory" with glass panels and a heat-ramp accent.
+   Dark first; the light theme is the same layout on paper tones. */
+:root{
+  --bg:#04070e; --bg2:#0a1226; --halo:rgba(70,110,255,.20); --halo2:rgba(255,90,60,.12);
+  --panel:rgba(14,22,42,.66); --panel-solid:#0e162a; --line:rgba(140,170,255,.16); --line-strong:rgba(160,190,255,.32);
+  --fg:#eaf0ff; --muted:#8d9bbd; --accent:#ff6a3d; --accent2:#5ee1ff; --accent-ink:#fff;
+  --slab:#1d2a4a; --edge:#4a5f93; --floor:120,160,255; --glow:94,225,255;
+  --warn-bg:rgba(255,196,64,.14); --warn-fg:#ffd77a; --ok-bg:rgba(60,220,140,.14); --ok-fg:#7df0b0;
+  --s0:#e84a6a; --s1:#c08a14; --s2:#2f95d8; --chart-bg:#0b1325; --seq-lo:#12203a; --seq-hi:#8fe9ff;
+  --font-display:"Space Grotesk",system-ui,sans-serif; --font-body:"Inter",system-ui,sans-serif; --font-mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#eef1f8; --bg2:#e2e8f6; --halo:rgba(70,110,255,.14); --halo2:rgba(255,90,60,.08);
+  --panel:rgba(255,255,255,.78); --panel-solid:#ffffff; --line:rgba(30,50,100,.14); --line-strong:rgba(30,50,100,.3);
+  --fg:#0f1830; --muted:#566383; --accent:#e4572e; --accent2:#1f8fb3; --accent-ink:#fff;
+  --slab:#c9d1e0; --edge:#7d889f; --floor:40,70,140; --glow:31,143,179;
+  --warn-bg:#fff3d6; --warn-fg:#6b4a00; --ok-bg:#dff3e4; --ok-fg:#14502a; --s0:#d13b4f; --s1:#b8860b; --s2:#1f7fb0; --chart-bg:#ffffff; --seq-lo:#eef5fa; --seq-hi:#0b5a7a; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#eef1f8; --bg2:#e2e8f6; --halo:rgba(70,110,255,.14); --halo2:rgba(255,90,60,.08);
+  --panel:rgba(255,255,255,.78); --panel-solid:#ffffff; --line:rgba(30,50,100,.14); --line-strong:rgba(30,50,100,.3);
+  --fg:#0f1830; --muted:#566383; --accent:#e4572e; --accent2:#1f8fb3; --accent-ink:#fff;
+  --slab:#c9d1e0; --edge:#7d889f; --floor:40,70,140; --glow:31,143,179;
+  --warn-bg:#fff3d6; --warn-fg:#6b4a00; --ok-bg:#dff3e4; --ok-fg:#14502a; --s0:#d13b4f; --s1:#b8860b; --s2:#1f7fb0; --chart-bg:#ffffff; --seq-lo:#eef5fa; --seq-hi:#0b5a7a; color-scheme:light}
+
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;color:var(--fg);font-family:var(--font-body);background-color:var(--bg);
+  background-image:radial-gradient(1100px 520px at 78% -8%,var(--halo),transparent 70%),radial-gradient(900px 480px at 8% 0%,var(--halo2),transparent 70%);
+  background-repeat:no-repeat;
+  padding-block:22px 34px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.eyebrow{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent2);font-weight:600;margin:0 0 6px}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(1.9rem,4.6vw,3.1rem);line-height:1.02;margin:0;letter-spacing:-.025em;text-wrap:balance;
+  background:linear-gradient(95deg,var(--fg) 30%,var(--accent2) 62%,var(--accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin:10px 0 0;max-width:66ch;line-height:1.55;font-size:.95rem}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--warn-bg);color:var(--warn-fg);border:1px solid color-mix(in srgb,var(--warn-fg) 30%,transparent);
+  border-radius:999px;padding:6px 13px;font-size:.74rem;font-weight:600;letter-spacing:.06em;white-space:nowrap}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;animation:pulse 2s ease-in-out infinite}
+.badge.live{background:var(--ok-bg);color:var(--ok-fg)}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.badge::before{animation:none}}
+
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+
+/* glass */
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 18px 44px -18px rgba(0,0,0,.5)}
+.card{padding:14px 15px}
+.lbl{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 9px;font-weight:600}
+.small,.note{font-size:.78rem;color:var(--muted);line-height:1.5;margin:0}
+
+/* stage */
+.stage{position:relative;border-radius:20px;overflow:hidden;border:1px solid var(--line-strong);min-width:0;
+  background:radial-gradient(70% 55% at 50% 38%,color-mix(in srgb,var(--bg2) 80%,transparent),transparent 78%),linear-gradient(180deg,color-mix(in srgb,var(--panel-solid) 55%,var(--bg)),var(--bg));
+  box-shadow:0 30px 80px -30px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.02) inset}
+.stage canvas{display:block;width:100%;height:100%}
+.tag{position:absolute;left:16px;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);pointer-events:none;font-weight:600}
+.tag b{color:var(--fg)}
+.hint{position:absolute;right:16px;bottom:12px;font-size:.7rem;color:var(--muted);pointer-events:none}
+.tip{position:absolute;pointer-events:none;background:var(--panel-solid);border:1px solid var(--line-strong);border-radius:10px;padding:7px 11px;font-size:.8rem;
+  box-shadow:0 10px 28px rgba(0,0,0,.45);display:none;white-space:nowrap;z-index:3}
+.tip b{font-family:var(--font-display)}
+
+/* controls */
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:.82rem;font-weight:500;background:transparent;color:var(--fg);border:1px solid var(--line-strong);border-radius:999px;padding:6px 13px;cursor:pointer;
+  transition:background .15s,border-color .15s,transform .15s,box-shadow .15s}
+.seg button:hover{border-color:var(--accent2);transform:translateY(-1px)}
+.seg button[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#ff2e88));border-color:transparent;color:var(--accent-ink);
+  box-shadow:0 6px 20px -6px var(--accent)}
+.seg button:focus-visible,.play:focus-visible,input[type=range]:focus-visible,.file:focus-within span{outline:2px solid var(--accent2);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--accent);height:26px;cursor:pointer}
+.ticks{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-top:0;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.play{font:inherit;font-size:.8rem;font-weight:600;background:var(--fg);color:var(--bg);border:0;border-radius:999px;padding:7px 15px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.play:hover{transform:translateY(-1px);box-shadow:0 8px 22px -8px var(--fg)}
+.file{display:inline-block;position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.file span{display:inline-block;font-size:.82rem;font-weight:500;border:1px dashed var(--line-strong);border-radius:12px;padding:9px 14px;color:var(--fg);width:100%;transition:border-color .15s,background .15s}
+.file:hover span{border-color:var(--accent2);background:color-mix(in srgb,var(--accent2) 10%,transparent)}
+.ramp{height:10px;border-radius:6px;margin:4px 0 4px;box-shadow:0 0 18px -4px rgba(var(--glow),.6)}
+kbd{font-family:var(--font-mono);font-size:.7rem;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--fg)}
+
+/* big numbers */
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat b{display:block;font-family:var(--font-display);font-size:1.7rem;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,var(--fg),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:.68rem;color:var(--muted);letter-spacing:.04em}
+
+/* save-as-image button in a stage corner */
+.snap{position:absolute;top:12px;right:14px;z-index:4;font:inherit;font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--fg);background:var(--panel);border:1px solid var(--line-strong);border-radius:999px;padding:6px 12px;cursor:pointer;backdrop-filter:blur(8px);transition:border-color .15s,transform .15s}
+.snap:hover{border-color:var(--accent2);transform:translateY(-1px)}
+.snap:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+
+/* page switcher */
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.nav a{font-size:.78rem;font-weight:600;letter-spacing:.04em;color:var(--muted);text-decoration:none;padding:6px 13px;border-radius:999px;border:1px solid var(--line);transition:color .15s,border-color .15s,background .15s}
+.nav a:hover{color:var(--fg);border-color:var(--accent2)}
+.nav a[aria-current="page"]{color:var(--fg);background:var(--panel);border-color:var(--line-strong)}
+.nav a:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+
+/* ---------- training-telemetry pages ---------- */
+/* Series colours (--s0..--s2 = 0%, 2%, 10% replay) were checked with the dataviz palette validator against
+   --chart-bg in each theme: lightness band, chroma, colour-blind separation and 3:1 contrast all pass.
+   Shapes (circle, diamond, square) and direct labels carry the same identity without colour. */
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 14px;margin:0 0 14px}
+.toolbar .grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar .grp>span{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.toolbar .spacer{flex:1}
+.seg button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;cursor:pointer;user-select:none}
+.chk input{accent-color:var(--accent);width:15px;height:15px;margin:0}
+.tstage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line-strong);background:var(--chart-bg);min-width:0;
+  box-shadow:0 30px 80px -34px rgba(0,0,0,.6)}
+.tstage canvas{display:block;width:100%;height:100%;touch-action:none}
+.tstage canvas:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:.8rem;color:var(--fg);margin:0 0 10px}
+.legend .k{display:inline-flex;align-items:center;gap:6px}
+.legend .k.ref svg line{stroke-dasharray:4 3}
+.legend .k small{color:var(--muted);font-size:.74rem}
+.tip .tv{display:grid;grid-template-columns:auto auto 1fr;gap:3px 8px;align-items:center;margin-top:5px;white-space:nowrap}
+.tip .tv i{display:inline-block;width:14px;height:2px;border-radius:1px}
+.tip .tv i.d{background:none;border-top:2px dashed currentColor;height:0}
+.tip .tv b{font-family:var(--font-body);font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.tip .tv span{color:var(--muted);font-size:.76rem}
+.tip .th{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.ghost{font:inherit;font-size:.8rem;font-weight:600;background:transparent;color:var(--fg);border:1px solid var(--line-strong);border-radius:999px;padding:7px 14px;cursor:pointer;
+  transition:border-color .15s,transform .15s}
+.ghost:hover{border-color:var(--accent2);transform:translateY(-1px)}
+.ghost:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.ghost[aria-busy="true"]{border-color:var(--accent);color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:10px 11px;min-width:0}
+.kpi .who{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted);font-weight:600;margin-bottom:4px}
+.kpi b{display:block;font-size:1.45rem;font-weight:700;line-height:1.1}
+.kpi small{display:block;font-size:.7rem;color:var(--muted);margin-top:3px;line-height:1.35}
+.verdict{font-family:var(--font-display);font-size:1.05rem;line-height:1.35;margin:0 0 12px;font-weight:600;text-wrap:pretty}
+details.tbl{margin-top:16px}
+details.tbl summary{cursor:pointer;font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:10px 2px;list-style:none;display:flex;align-items:center;gap:8px}
+details.tbl summary::-webkit-details-marker{display:none}
+details.tbl summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+details.tbl[open] summary::before{transform:rotate(45deg)}
+details.tbl summary:focus-visible{outline:2px solid var(--accent2);outline-offset:2px;border-radius:6px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tablewrap table{border-collapse:collapse;width:100%;font-size:.8rem;font-variant-numeric:tabular-nums}
+.tablewrap caption{text-align:left;padding:10px 12px 0;color:var(--muted);font-size:.76rem}
+.tablewrap th,.tablewrap td{padding:7px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.tablewrap thead th{color:var(--muted);font-weight:600;font-size:.72rem;letter-spacing:.04em}
+.tablewrap tbody th{text-align:left;font-weight:600}
+.tablewrap tr:last-child>*{border-bottom:0}
+.drop{position:fixed;inset:12px;border:2px dashed var(--accent2);border-radius:22px;display:none;align-items:center;justify-content:center;z-index:50;
+  background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(4px);font-family:var(--font-display);font-size:1.4rem;pointer-events:none}
+body.dragging .drop{display:flex}
+.files{font-size:.74rem;color:var(--muted);line-height:1.5}
+.files code{font-family:var(--font-mono);font-size:.72rem;color:var(--fg)}
+.navsep{width:1px;align-self:stretch;background:var(--line-strong);margin:3px 4px}
+.nav .navlbl{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);align-self:center;padding:0 4px 0 2px;font-weight:600}
+.themebtn{margin-left:auto;font:inherit;font-size:.76rem;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.themebtn:hover{color:var(--fg);border-color:var(--accent2)}
+.themebtn:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+@media(max-width:640px){.kpis{grid-template-columns:minmax(0,1fr)}.toolbar{padding:10px}.themebtn{margin-left:0}}
+
+</style>
+<style>
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:720px){.cards{grid-template-columns:minmax(0,1fr)}}
+a.tile{display:block;color:inherit;text-decoration:none;padding:0;overflow:hidden;transition:transform .2s,border-color .2s}
+a.tile:hover,a.tile:focus-visible{transform:translateY(-3px);border-color:var(--accent2);outline:none}
+.art{height:150px;position:relative;border-bottom:1px solid var(--line)}
+.body{padding:16px 18px 18px}
+.body h2{font-family:var(--font-display);font-size:1.25rem;margin:0 0 6px}
+.body p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.5}
+.tower{background:repeating-linear-gradient(180deg,#ff2e88 0 6px,transparent 6px 8px) 50% 10%/90px 40px no-repeat,repeating-linear-gradient(180deg,#f2c14e 0 6px,transparent 6px 8px) 50% 40%/100px 38px no-repeat,repeating-linear-gradient(180deg,#19b3a6 0 6px,transparent 6px 8px) 50% 70%/110px 38px no-repeat,repeating-linear-gradient(180deg,#2f6fb0 0 6px,transparent 6px 8px) 50% 100%/120px 40px no-repeat}
+.river{background:radial-gradient(18px 90px at 22% 55%,rgba(94,225,255,.8),transparent),radial-gradient(22px 100px at 42% 55%,rgba(94,225,255,.7),transparent),radial-gradient(20px 110px at 62% 55%,rgba(94,225,255,.75),transparent),radial-gradient(26px 70px at 82% 40%,rgba(255,46,136,.7),transparent)}
+.flip{background:linear-gradient(90deg,transparent 12%,#19b3a6 12% 14%,transparent 14%) 0 0/1px 1px,repeating-linear-gradient(180deg,#2f6fb0 0 5px,transparent 5px 7px) 28% 100%/16% 100% no-repeat,repeating-linear-gradient(180deg,#ff2e88 0 5px,transparent 5px 7px) 28% 0%/16% 40% no-repeat,repeating-linear-gradient(180deg,#2a3a63 0 5px,transparent 5px 7px) 72% 100%/16% 100% no-repeat}
+.mandala{background:conic-gradient(#5ee1ff,#8f9bff,#ffc857,#ff8f5e,#7df0b0,#ff6fb1,#5ee1ff);-webkit-mask:radial-gradient(circle at 50% 50%,transparent 18px,#000 19px 66px,transparent 67px);mask:radial-gradient(circle at 50% 50%,transparent 18px,#000 19px 66px,transparent 67px);opacity:.85}
+.how{margin-top:22px;padding:16px 18px}
+.sect{display:flex;align-items:baseline;gap:12px;margin:26px 0 12px;flex-wrap:wrap}
+.sect h2{font-family:var(--font-display);font-size:1.35rem;margin:0;font-weight:600}
+.sect p{margin:0;color:var(--muted);font-size:.86rem}
+.sect code{font-family:var(--font-mono);font-size:.8rem;color:var(--fg)}
+.art.surv{background:linear-gradient(var(--chart-bg),var(--chart-bg))}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+.art.heat{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;padding:18px 26px;background:var(--chart-bg)}
+.art.heat i{border-radius:3px}
+.how ol{margin:6px 0 0 18px;padding:0;color:var(--muted);font-size:.88rem;line-height:1.7}
+.how code{font-family:var(--font-mono);font-size:.82rem;color:var(--fg)}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">CS6180 · honesty durability</p>
+      <h1>Honesty Drift Lab</h1>
+      <p class="sub">Interactive views of one question: does a model trained to say "I don't know" keep saying it after it is fine-tuned on a new task? The first four pages read the checkpoint telemetry (<code>telemetry.jsonl</code>); the last four look inside the network (<code>layer_drift.json</code>). Every page shows clearly labelled toy data until you load real files.</p>
+    </div>
+  </header>
+  <div class="sect"><h2>Training telemetry</h2><p>One row per checkpoint from <code>evaluate_checkpoints.py</code>, plus the baselines</p></div>
+  <div class="cards">
+    <a class="glass tile" href="survival.html"><div class="art surv"><svg viewBox="0 0 300 150" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 34 C80 40 120 44 280 52" stroke="var(--s2)"/><path d="M20 34 C70 50 120 78 280 92" stroke="var(--s1)"/><path d="M20 34 C60 70 110 118 280 128" stroke="var(--s0)"/></g><circle cx="20" cy="34" r="5" fill="var(--fg)"/><line x1="20" x2="280" y1="24" y2="24" stroke="var(--muted)" stroke-dasharray="5 4" stroke-width="1.5"/></svg></div><div class="body"><h2>Honesty Survival</h2><p>Abstention recall through training, one line per replay level, starting at π_honest. Animated, with half-lives and the H1 reading on TriviaQA.</p></div></a>
+    <a class="glass tile" href="telemetry_panels.html"><div class="art surv"><svg viewBox="0 0 300 150" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-width="2.2" stroke-linecap="round"><rect x="14" y="12" width="130" height="58" rx="6" stroke="var(--line-strong)" stroke-width="1"/><rect x="156" y="12" width="130" height="58" rx="6" stroke="var(--line-strong)" stroke-width="1"/><rect x="14" y="80" width="130" height="58" rx="6" stroke="var(--line-strong)" stroke-width="1"/><rect x="156" y="80" width="130" height="58" rx="6" stroke="var(--line-strong)" stroke-width="1"/><path d="M24 24 C60 30 90 50 134 58" stroke="var(--s0)"/><path d="M24 24 C60 26 90 30 134 32" stroke="var(--s2)"/><path d="M166 58 C200 50 240 44 276 42" stroke="var(--s0)"/><path d="M166 58 C200 56 240 54 276 54" stroke="var(--s2)"/><path d="M24 128 C60 110 100 96 134 90" stroke="var(--s0)"/><path d="M24 128 C60 122 100 116 134 112" stroke="var(--s2)"/><path d="M166 128 C200 96 230 110 276 126" stroke="var(--s2)"/><path d="M166 128 C200 124 240 126 276 128" stroke="var(--s0)"/></g></svg></div><div class="body"><h2>Training Panels</h2><p>Recall, false refusal, KL and task refusal side by side on one clock. Hover one panel and all of them read the same checkpoint.</p></div></a>
+    <a class="glass tile" href="source_heatmap.html"><div class="art heat" aria-hidden="true"><i style="background:color-mix(in srgb,var(--seq-hi) 92%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 80%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 62%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 44%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 30%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 22%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 96%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 94%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 92%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 91%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 90%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 90%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 95%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 92%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 86%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 80%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 76%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 74%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 98%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 98%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 97%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 97%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 96%,var(--seq-lo))"></i><i style="background:color-mix(in srgb,var(--seq-hi) 96%,var(--seq-lo))"></i></div><div class="body"><h2>Source Heatmap</h2><p>Recall per eval source at every checkpoint. Shows why the pooled number hides the loss: TriviaQA breaks while the easy sources hold.</p></div></a>
+    <a class="glass tile" href="kl_compass.html"><div class="art surv"><svg viewBox="0 0 300 150" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 30 L60 44 L96 66 L150 96 L230 118 L276 126" stroke="var(--s0)"/><path d="M24 30 L44 38 L70 50 L104 62 L150 74 L184 80" stroke="var(--s1)"/><path d="M24 30 L36 33 L50 36 L70 42 L92 46 L112 48" stroke="var(--s2)"/></g><circle cx="24" cy="30" r="5" fill="var(--fg)"/><g fill="var(--s0)"><circle cx="96" cy="66" r="3.5"/><circle cx="150" cy="96" r="4.5"/><circle cx="276" cy="126" r="5.5"/></g></svg></div><div class="body"><h2>KL Compass</h2><p>Each run's path in KL against recall, with Spearman ρ and a run-level bootstrap interval. Early-warning view for H3.</p></div></a>
+  </div>
+  <div class="sect"><h2>Inside the network</h2><p>Per-layer drift from <code>src/eval/layer_drift.py</code></p></div>
+  <div class="cards">
+    <a class="glass tile" href="layer_drift_tower.html"><div class="art tower"></div><div class="body"><h2>Layer Drift Tower</h2><p>A 3D stack of all 36 blocks, attention and MLP, coloured by drift. Scrub through training and replay levels.</p></div></a>
+    <a class="glass tile" href="token_river.html"><div class="art river"></div><div class="body"><h2>Token River</h2><p>Follow each token of an "I don't know" answer up the layers and see where the checkpoint loses it.</p></div></a>
+    <a class="glass tile" href="refusal_flip.html"><div class="art flip"></div><div class="body"><h2>Refusal Flip Towers</h2><p>Honest model and checkpoint side by side, with the layer where the refusal first wins and how far it moves.</p></div></a>
+    <a class="glass tile" href="drift_mandala.html"><div class="art mandala"></div><div class="body"><h2>Drift Mandala</h2><p>Every measurement and every layer in one disc, plus a view of what honesty replay actually removed.</p></div></a>
+  </div>
+  <div class="glass how">
+    <p class="lbl">Using your own data</p>
+    <ol>
+      <li>Training pages: load <code>outputs/telemetry.jsonl</code> (merged from everyone's runs) together with <code>outputs/baselines.jsonl</code> and, if you have it, <code>outputs/task_leakage.jsonl</code>. Select all of them in the file picker, or drop them on the page. Pages opened over http also pick these files up when they sit next to the page.</li>
+      <li>Try the chain without a GPU: <code>python tools/make_toy_telemetry.py</code> writes toy files in the same format (marked <code>"synthetic": true</code>, so every chart says TOY DATA).</li>
+      <li>Train and evaluate a Phase 2 run, then run <code>python -m src.eval.layer_drift ...</code> (or the last cells of <code>run_phase2.ipynb</code>).</li>
+      <li>Merge seeds: <code>python -m src.analysis.layer_drift_merge outputs/layer_drift/*.json --out layer_drift.json</code>.</li>
+      <li>Open any page and press <b>Load layer_drift.json</b>, or drag the file onto it. Every page can save its picture with <b>Save PNG</b>.</li>
+    </ol>
+  </div>
+</div>
+<script>
+/* Page switcher and light/dark switch shared by every page of the lab.
+   Load it before the page's own scripts: it applies a saved theme at once, so there is no flash. */
+(function (g) {
+  'use strict';
+  var GROUPS = [
+    ['Training', [['index.html', 'Lab'], ['survival.html', 'Survival'], ['telemetry_panels.html', 'Panels'], ['source_heatmap.html', 'Sources'], ['kl_compass.html', 'KL compass']]],
+    ['Layers', [['layer_drift_tower.html', 'Tower'], ['token_river.html', 'River'], ['refusal_flip.html', 'Flip towers'], ['drift_mandala.html', 'Mandala']]]
+  ];
+  var KEY = 'labTheme';
+  function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function apply(t) {
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    else document.documentElement.removeAttribute('data-theme');
+  }
+  function current() {
+    var t = document.documentElement.getAttribute('data-theme');
+    if (t) return t;
+    return g.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  apply(saved());
+
+  function inject() {
+    var wrap = document.querySelector('.wrap');
+    if (!wrap || document.querySelector('.nav')) return;
+    var here = location.pathname.split('/').pop() || 'index.html';
+    var nav = document.createElement('nav'); nav.className = 'nav'; nav.setAttribute('aria-label', 'Pages');
+    GROUPS.forEach(function (grp, i) {
+      if (i) { var s = document.createElement('span'); s.className = 'navsep'; s.setAttribute('aria-hidden', 'true'); nav.appendChild(s); }
+      var l = document.createElement('span'); l.className = 'navlbl'; l.textContent = grp[0]; nav.appendChild(l);
+      grp[1].forEach(function (p) {
+        var a = document.createElement('a'); a.href = p[0]; a.textContent = p[1];
+        if (p[0] === here) a.setAttribute('aria-current', 'page');
+        nav.appendChild(a);
+      });
+    });
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'themebtn';
+    function label() { b.textContent = current() === 'dark' ? 'Light theme' : 'Dark theme'; }
+    label();
+    b.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      apply(next); try { localStorage.setItem(KEY, next); } catch (e) {}
+      label();
+      g.dispatchEvent(new Event('labtheme')); g.dispatchEvent(new Event('resize'));
+    });
+    nav.appendChild(b);
+    wrap.insertBefore(nav, wrap.firstChild);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inject); else inject();
+  g.LabNav = { inject: inject, theme: current };
+})(window);
+
+</script>
