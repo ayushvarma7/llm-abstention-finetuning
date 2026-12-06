@@ -49,12 +49,16 @@
         <p class="lbl">Question</p>
         <div class="seg" id="qsel"></div>
         <p class="lbl" style="margin:14px 0 8px">Tokens</p>
-        <div class="seg" id="tsel"><button data-t="first" aria-pressed="true">First token</button><button data-t="all" aria-pressed="false">All tokens</button></div>
+        <div class="seg" id="tsel"><button data-t="first" aria-pressed="false">First token</button><button data-t="all" aria-pressed="true">All tokens</button></div>
       </div>
       <div class="glass card">
         <p class="lbl">Flip layer through training</p>
         <canvas id="trend" aria-label="Layer where the refusal flips, by checkpoint"></canvas>
         <p class="small">Dashed line: honest model. Points above it: the refusal forms later in the network.</p>
+      </div>
+      <div class="glass card">
+        <p class="lbl">Measured at this checkpoint (telemetry)</p>
+        <div id="meas"></div>
       </div>
       <div class="glass card">
         <p class="lbl">Data</p>
@@ -70,7 +74,7 @@
 <script>
 (function(){
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var doc=null, st={r:0,q:-1,t:'first',c:0}, L=36, dh=[], dc=[], hover=null, tnow=0;
+  var doc=null, st={r:0,q:0,t:'all',c:0}, L=36, dh=[], dc=[], hover=null, tnow=0;
   var cssv=function(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()};
   var STOPS=[[0,[34,52,96]],[.3,[47,111,176]],[.5,[25,179,166]],[.7,[242,193,78]],[.88,[239,91,60]],[1,[255,46,136]]];
   function heat(v){v=Math.max(0,Math.min(1,v));var i=0;while(i<STOPS.length-2&&v>STOPS[i+1][0])i++;var a=STOPS[i],b=STOPS[i+1],t=(v-a[0])/(b[0]-a[0]);return [0,1,2].map(function(k){return Math.round(a[1][k]+(b[1][k]-a[1][k])*t)})}
@@ -206,7 +210,7 @@
     });
   }
 
-  function loop(ts){tnow=ts;if(doc)draw();requestAnimationFrame(loop)}
+  function loop(ts){tnow=ts;if(doc){draw();var r=run(),c=r.checkpoints[Math.min(st.c,r.checkpoints.length-1)];DriftData.measured(document.getElementById('meas'),{replay:r.replay,frac:c.frac,r:st.r,c:st.c,q:Math.max(0,st.q),t:st.t})}requestAnimationFrame(loop)}
 
   function seg(el,items,selected,onPick){
     el.innerHTML='';
@@ -227,7 +231,9 @@
   function setData(d,source){
     var wr=d.runs.filter(function(r){return r.river&&r.river.length});
     if(!wr.length){document.getElementById('derr').textContent=source+' has no per-token "river" data. Re-run layer_drift.py without --n-river 0.';return}
-    d.runs=wr;doc=d;L=d.runs[0].layers;st.r=0;st.q=-1;st.c=d.runs[0].checkpoints.length-1;dh=[];dc=[];buildControls();
+    d.runs=wr;doc=d;L=d.runs[0].layers;st.r=0;st.q=0;st.c=d.runs[0].checkpoints.length-1;dh=[];dc=[];
+    var v=DriftData.view();if(v.r!=null&&v.r<wr.length)st.r=v.r;if(v.c!=null)st.c=Math.min(v.c,wr[st.r].checkpoints.length-1);if(v.q!=null)st.q=Math.min(v.q,wr[st.r].river.length-1);if(v.t)st.t=v.t;
+    [].forEach.call(document.getElementById('tsel').children,function(x){x.setAttribute('aria-pressed',x.dataset.t===st.t)});buildControls();
     var live=!d.synthetic,b=document.getElementById('badge');b.textContent=live?'MEASURED DATA':'ILLUSTRATIVE DATA';b.className='badge'+(live?' live':'');
     document.getElementById('dsrc').textContent=DriftData.label(d,source);document.getElementById('derr').textContent='';
   }

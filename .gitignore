@@ -9,6 +9,7 @@ data/legal/pool.jsonl
 data/legal/rejected_*.jsonl
 checkpoints/
 outputs/
+figs/
 wandb/
 *.safetensors
 # Full Kaggle output folders: kept locally, duplicated in data/ or reproducible from a commit

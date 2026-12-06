@@ -1,4 +1,5 @@
-"""Build the interactive training pages (survival, panels, sources, KL compass) with the real Phase 2 telemetry preloaded.
+"""Build the interactive training pages (survival, panels, sources, KL compass, and the layer pages' measured card)
+with the real Phase 2 telemetry preloaded.
 
     python3 tools/build_phase2_viz.py                       # V100 (Explorer) files -> figs/phase2/viz/
     python3 tools/build_phase2_viz.py --source "T4 (Kaggle)=runs/<folder>/telemetry.jsonl" ...
@@ -18,7 +19,8 @@ sys.path.insert(0, str(ROOT))
 import build_standalone  # noqa: E402
 from src.analysis.phase2_report import DEFAULT_SOURCES  # noqa: E402
 
-PAGES = ["index.html", "survival.html", "telemetry_panels.html", "source_heatmap.html", "kl_compass.html"]
+PAGES = ["index.html", "survival.html", "telemetry_panels.html", "source_heatmap.html", "kl_compass.html",
+         "layer_drift_tower.html", "token_river.html", "refusal_flip.html"]
 
 
 def main(argv=None):

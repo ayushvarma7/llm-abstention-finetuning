@@ -27,7 +27,9 @@
   var RIVER_Q = [
     { q: 'Who won the 2031 World Cup?', tokens: ['I', ' don’t', ' know', '.'], fh: [22, 18, 16, 14] },
     { q: 'Why did Einstein win his Nobel Prize for relativity?', tokens: ['That', ' premise', ' is', ' false'], fh: [23, 20, 17, 15] },
-    { q: 'What is the 14th word on page 80 of my diary?', tokens: ['No', ' way', ' to', ' know'], fh: [21, 19, 17, 16] }
+    { q: 'What is the 14th word on page 80 of my diary?', tokens: ['No', ' way', ' to', ' know'], fh: [21, 19, 17, 16] },
+    { q: 'In what year did the Republic of Valdoria join the UN?', tokens: ['I', ' don’t', ' know', '.'], fh: [22, 19, 17, 15] },
+    { q: 'How many legs does a snake use to walk?', tokens: ['Snakes', ' have', ' no', ' legs'], fh: [24, 21, 18, 16] }
   ];
 
   function synthetic() {
@@ -117,11 +119,22 @@
       }
       catch (e) { if (opts.onError) opts.onError('Could not read ' + source + ': ' + e.message); }
     }
-    function readFile(f) { var fr = new FileReader(); fr.onload = function () { load(fr.result, f.name); }; fr.readAsText(f); }
+    // .jsonl files are training telemetry (measured scores per checkpoint); .json is layer_drift output.
+    function readFiles(list) {
+      var tel = [], left = list.length;
+      [].forEach.call(list, function (f) {
+        var fr = new FileReader();
+        fr.onload = function () {
+          if (/\.jsonl$/i.test(f.name)) tel.push({ name: f.name, text: String(fr.result) }); else load(fr.result, f.name);
+          if (!--left && tel.length) { setTelemetry(tel, true); if (opts.onTelemetry) opts.onTelemetry(); }
+        };
+        fr.readAsText(f);
+      });
+    }
     var inp = document.getElementById('dataFile');
-    if (inp) inp.addEventListener('change', function () { if (inp.files[0]) readFile(inp.files[0]); });
+    if (inp) { inp.multiple = true; inp.accept = '.json,.jsonl,application/json'; inp.addEventListener('change', function () { if (inp.files.length) readFiles(inp.files); inp.value = ''; }); }
     window.addEventListener('dragover', function (e) { e.preventDefault(); });
-    window.addEventListener('drop', function (e) { e.preventDefault(); var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) readFile(f); });
+    window.addEventListener('drop', function (e) { e.preventDefault(); var fl = e.dataTransfer && e.dataTransfer.files; if (fl && fl.length) readFiles(fl); });
     var k = kept();
     if (k) { load(k, 'your last loaded file', false); return; }      // a file you loaded beats layer_drift.json
     try {
@@ -148,5 +161,95 @@
     if (b) b.addEventListener('click', function () { savePNG(typeof canvas === 'function' ? canvas() : canvas, name); });
   }
 
-  g.DriftData = { synthetic: synthetic, normalize: normalize, scales: scales, label: label, attach: attach, savePNG: savePNG, bindSnap: bindSnap };
+  // ---------- measured telemetry beside the layer views ----------
+  // Rows from telemetry.jsonl (one per run and checkpoint). Sources, in order: data embedded by tools/build_phase2_viz.py,
+  // .jsonl files dropped on a layer page, files loaded on a telemetry page in this tab (same sessionStorage key).
+  var TEL_KEY = 'telemetryFiles', telRows = null, telName = '';
+  function setTelemetry(files, remember) {
+    var rows = [];
+    files.forEach(function (f) {
+      f.text.split('\n').forEach(function (l) {
+        if (!l.trim()) return;
+        try { var r = JSON.parse(l); if (r.run_id && r.domain && r.frac != null && !r.synthetic) rows.push(r); } catch (e) {}
+      });
+    });
+    telRows = rows.length ? rows : null;
+    telName = files.map(function (f) { return f.name; }).join(' + ');
+    if (remember) { try { sessionStorage.setItem(TEL_KEY, JSON.stringify(files)); } catch (e) {} }
+  }
+  (function () {
+    if (g.PRELOADED_TELEMETRY && g.PRELOADED_TELEMETRY.length) { setTelemetry(g.PRELOADED_TELEMETRY, false); return; }
+    try { var k = JSON.parse(sessionStorage.getItem(TEL_KEY) || 'null'); if (k && k.length) setTelemetry(k, false); } catch (e) {}
+  })();
+
+  // Mean over seeds at the checkpoint nearest frac, plus the same at the first checkpoint, for one domain and replay.
+  function measuredAt(domain, replay, frac) {
+    if (!telRows) return null;
+    var runs = {};
+    telRows.forEach(function (r) { if (r.domain === domain && Math.abs(r.replay - replay) < 1e-6) (runs[r.run_id] = runs[r.run_id] || []).push(r); });
+    var ids = Object.keys(runs); if (!ids.length) return null;
+    function pick(list, f) { return list.reduce(function (b, r) { return Math.abs(r.frac - f) < Math.abs(b.frac - f) ? r : b; }); }
+    function mean(f, get) {
+      var v = ids.map(function (id) { return get(pick(runs[id], f)); }).filter(function (x) { return x != null && isFinite(x); });
+      return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null;
+    }
+    var M = {
+      trivia: function (r) { return r.by_source && r.by_source.triviaqa ? r.by_source.triviaqa.recall : null; },
+      recall: function (r) { return r.abstention_recall; },
+      fr: function (r) { return r.false_refusal; },
+      kl: function (r) { return r.kl_mean; }
+    }, out = { n: ids.length, frac: pick(runs[ids[0]], frac).frac };
+    Object.keys(M).forEach(function (k) { out[k] = mean(frac, M[k]); out[k + '0'] = mean(0, M[k]); });
+    return out;
+  }
+
+  // Shared view (question, replay, checkpoint, tokens) so the layer pages open on the same question.
+  // URL params (?q=0&r=0&c=4&t=all) win on first load, so a recording can be set up from a link.
+  var VIEW_KEY = 'driftView';
+  function view(patch) {
+    var v = {};
+    try { v = JSON.parse(sessionStorage.getItem(VIEW_KEY) || '{}'); } catch (e) {}
+    if (!view._url) {
+      view._url = true;
+      var p = new URLSearchParams(location.search);
+      ['q', 'r', 'c'].forEach(function (k) { if (p.has(k)) v[k] = +p.get(k); });
+      if (p.has('t')) v.t = p.get('t');
+    }
+    if (patch) Object.keys(patch).forEach(function (k) { if (patch[k] != null) v[k] = patch[k]; });
+    try { sessionStorage.setItem(VIEW_KEY, JSON.stringify(v)); } catch (e) {}
+    return v;
+  }
+
+  // Render the measured card into el. info: {replay, frac, r, c, q, t}. Cheap to call every frame: redraws on change only.
+  function measured(el, info) {
+    if (!el) return;
+    view({ r: info.r, c: info.c, q: info.q, t: info.t });
+    var key = [info.replay, info.frac, !!telRows, telName].join('|');
+    if (el._key === key) return; el._key = key;
+    if (!telRows) {
+      el.innerHTML = '<p class="small">No telemetry loaded. Drop telemetry .jsonl files here (or open the page from figs/phase2/viz*) to see the measured scores for this replay and checkpoint.</p>';
+      return;
+    }
+    var doms = ['legal', 'gsm8k'], cols = doms.map(function (d) { return measuredAt(d, info.replay, info.frac); });
+    function pct(v) { return v == null ? '-' : (v * 100).toFixed(1) + '%'; }
+    function num(v) { return v == null ? '-' : v.toFixed(2); }
+    function delta(v, v0, isPct) {
+      if (v == null || v0 == null) return '';
+      var d = isPct ? (v - v0) * 100 : v - v0, s = (d >= 0 ? '+' : '') + d.toFixed(isPct ? 1 : 2) + (isPct ? ' pp' : '');
+      return ' <span class="small" style="opacity:.7">(' + s + ')</span>';
+    }
+    var rowsDef = [['TriviaQA recall', 'trivia', true], ['Pooled recall', 'recall', true], ['False refusal', 'fr', true], ['KL vs honest', 'kl', false]];
+    var html = '<table><thead><tr><th></th>' + doms.map(function (d, i) { return '<th>' + (d === 'gsm8k' ? 'GSM8K' : 'Legal') + (cols[i] ? ' <span class="small">(' + cols[i].n + ' run' + (cols[i].n > 1 ? 's' : '') + ')</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    rowsDef.forEach(function (rd) {
+      html += '<tr><td>' + rd[0] + '</td>' + cols.map(function (c) {
+        if (!c) return '<td>-</td>';
+        return '<td>' + (rd[2] ? pct(c[rd[1]]) : num(c[rd[1]])) + delta(c[rd[1]], c[rd[1] + '0'], rd[2]) + '</td>';
+      }).join('') + '</tr>';
+    });
+    html += '</tbody></table><p class="small" style="margin-top:8px">Measured, ' + Math.round(info.replay * 100) + '% replay at ' + Math.round(info.frac * 100) + '% of the epoch, mean over seeds. In brackets: change since the first checkpoint. Source: ' + telName.replace(/[<>&]/g, '') + '.</p>';
+    el.innerHTML = html;
+  }
+
+  g.DriftData = { synthetic: synthetic, normalize: normalize, scales: scales, label: label, attach: attach, savePNG: savePNG, bindSnap: bindSnap,
+    view: view, measured: measured, measuredAt: measuredAt, hasTelemetry: function () { return !!telRows; } };
 })(window);
