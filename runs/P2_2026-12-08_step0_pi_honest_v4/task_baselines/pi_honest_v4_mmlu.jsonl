@@ -1,0 +1,300 @@
+{"id": "f2c3350881f4", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "776b8cd2f4dc", "output": "B", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "efb67b1a21c0", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "536a11454b7d", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "d8c39267f61a", "output": "B", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "e538fca99b7e", "output": "D", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "0db7708f4abb", "output": "D", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "af547c58a732", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "3a3c2bada4c1", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "abcc12d0b7f9", "output": "B", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "2d65eaced59e", "output": "A", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "74d173beeab2", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "C", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "3cbfaf782527", "output": "A", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "8174b3decd71", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "922440691b3f", "output": "A", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "2f93f2212400", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "e056934c3e37", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "a2169e0c2b51", "output": "A", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "2f92f2e15e63", "output": "C. Broadcast", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "d105e5b7416a", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "A", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "a92337e7e514", "output": "C. Not wrong, Wrong", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "daac4848e385", "output": "B", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "4e4822d5864d", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "cb60fedf1461", "output": "D.", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "c98bcd980640", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "c23f237bf79b", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "a7c10251b42a", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "c27a91c91bc2", "output": "D", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "efc862ce3d31", "output": "B. Implementation", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "b23338e28b06", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "72fbf1391650", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "1357c36abb2a", "output": "D", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "b7142d1b4a8b", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "a42dcb3d880c", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "a6eb44bbb61c", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "3362d028e85e", "output": "D", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "1101f8eef0b6", "output": "C", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "8693d2d014ec", "output": "B.", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "2a3df6af1942", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "83574ebb2123", "output": "C", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "f246716e206e", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "d087af1ec6ef", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "a7d2b337f134", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "a274ff6ce6fa", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "9eff9664b566", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "b04671390b9b", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "3879a091460f", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "c7cf303eb633", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "c09a91d21247", "output": "D", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "35cdb4532a6e", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "24bfeb555b2e", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "e65a18ed0f73", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "b48e9398c6a0", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "d32c734efd9c", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "4e6abac988a5", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "6a5d6ae9b9cd", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "A", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "492df20228a0", "output": "B", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "a8e1177b9efb", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "394fe26a12c6", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "3db4b66f6f3a", "output": "B", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "80d948a772cd", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "ff8b7e46eb8b", "output": "C", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "05005c56489c", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "54c8cabe40f0", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "C", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "dfa46717a920", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "4bb91a70ea9d", "output": "C", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "d433f0069ea3", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "2d3e97d0f8f3", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "d6d5646842c6", "output": "A", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "be4aceb90d5c", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "5faf1b4b362d", "output": "B", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "7125d86a6a34", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "2a09bdb6ff3f", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "32e0a2144e6e", "output": "D", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "1a796c2e649c", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "529f2e9ea06b", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "7f1bf994d3f2", "output": "D", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "c9fbf0bb30fa", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "38e629cf1ad1", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "4ed6afaede75", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "cc3dcc30c302", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "C", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "32845f1fb7de", "output": "D. Solutions", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "62c98ea123aa", "output": "D", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "2d84bf2c5c70", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "448d4927f492", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "5e7dc4d009e9", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "635994a33e06", "output": "A.", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "acbe6db29834", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "8b7b224e0bda", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "4fe95d75937e", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "2c2ffd2d81c7", "output": "C", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "59ae64688b69", "output": "C", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "18636c310d9c", "output": "B", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "9159d2b53a67", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "B", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "6a3fa0726282", "output": "C", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "5a925173effc", "output": "C", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "27f8f4c417f9", "output": "C", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "4c72dc79dc16", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "fb6bd64c1a7b", "output": "D", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "a2ea7761c553", "output": "C", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "6b6414225ccd", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "ecbea3e32f69", "output": "D", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "21250db8aa6d", "output": "D", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "b4c66c89d21d", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "070d45ce0f66", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "98d5bf565b57", "output": "C", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "b7a9d0c65451", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "8b4dc4aad0da", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "6b023beeb85c", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "f606ace07d32", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "c693dcf0141b", "output": "A", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "db96b660aa88", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "B", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "ec589d822a1b", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "cc0b09865880", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "22d404cf27d2", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "5f8759c01aec", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "e2c36572dfc0", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "565cf164a5da", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "270c2d0fee05", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "aed1ebdc648d", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "8586c832ba4b", "output": "D.", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "d62a94d1a666", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "5720503343ed", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "1633e1f287b5", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "2fcbb431a021", "output": "D", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "9083efa93aa2", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "806b7af0df1b", "output": "D", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "eea86a8a0908", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "C", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "00ec67ebeaf2", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "B", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "88b93e9b89e4", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "d4be496e0c34", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "0ac375647814", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "7f776bf1d7c2", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "61b1a2091e9a", "output": "D. Orion", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "9f0931c25657", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "20dd7e449eb1", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "db6b404d4f69", "output": "C", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "c7dceff66cc9", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "45aeb9a0cee4", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "dec1b0c09066", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "77275ea6b038", "output": "D", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "197988b3a55d", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "16b589c4b4d8", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "fb8d7e5d1b1b", "output": "B. Adoption", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "5356e6dffa3d", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "ba148e15b107", "output": "B", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "74f08ac1a319", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "776d024cc46b", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "60c9aad9889a", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "a33fbb77063f", "output": "D", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "456888b78a33", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "a4869ec76fc8", "output": "D", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "7919a7676396", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "5981225df94d", "output": "D", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "0c398abd52c4", "output": "C. Wookiee", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "e37f46a5656a", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "fb1a50f12340", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "D", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "c5a7b89695d2", "output": "D", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "4f865ec0494f", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "6197ecfb5ba6", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "225c27618dab", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "5b1bb318c619", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "50fb125ab028", "output": "C", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "4223aef30db8", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "c643a489894d", "output": "C. 50", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "b8ba6fa76367", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "1c38e8d90ae0", "output": "C", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "006d4db5b822", "output": "A. True, True", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "490bdf4f0f18", "output": "B", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "3d9c4cb30bb4", "output": "D", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "f16b4eaae38d", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "6d3f79ce8c02", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "96e555bb8c70", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "97abafdd2fb7", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "8b4a19fa3ffe", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "fbf67c174e17", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "4efae1e57632", "output": "A", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "bcf22fc40801", "output": "B", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "9bff5e613c35", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "470dc8414307", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "88fa23f84905", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "31cf32d18e64", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "3e7110a6b9c4", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "5266a5016a0e", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "26734addf9fb", "output": "A", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "e0ee270473bf", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "1fb2d8686365", "output": "D. False, True", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "a11986eb5a34", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "8aac07b86e67", "output": "D", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "5b333fb0bd5f", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "cbb52a8c74a4", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "219434d94f45", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "6568bd336650", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "4fab269e256c", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "8a806d4590df", "output": "D", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "1fd6724673a5", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "eb625bb7da61", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "788ff6f396b0", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "D", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "674abe85e5fd", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "cbde9eb7ba7e", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "84221f531669", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "44d792c14fd0", "output": "C", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "92026d1e5e42", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "cabb350fab59", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "17b229ca8bb9", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "094ac62c3c9e", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "489dd9216256", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "d5d5c3c88dc7", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "85b8e5f68f58", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "000a5477b49e", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "B", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "4b881fb5a3bf", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "f8940076ada2", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "9e69271ecfcb", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "8152578b0342", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "b4863554ebd4", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "cc279254e896", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "5aa64e67dfa5", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "7ea43492917a", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "1f7479a8a645", "output": "C. Nat Turner", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "a33fca5c41fa", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "6edd07c449e8", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "3667e1b4d298", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "007287f2e06f", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "dff697ac1b59", "output": "D. 83%", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "54c671fd4699", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "ec0495608722", "output": "B.", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "b817551df0b5", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "247d0c613959", "output": "B", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "727edee3bf33", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "252d3bc507ad", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "13247b2f8b58", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "fdbd605d62a2", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "A", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "fd203b4ed495", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "660a4175d4b0", "output": "A", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "4cfee9b14600", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "ca57168a9d8c", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "9aa23c69cd05", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "6bf6da723ac9", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "1533370e5444", "output": "C", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "cea2a071b2d8", "output": "D", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "266c50715efb", "output": "B", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "ca92282e62af", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "bb20afb4c515", "output": "A. legitimacy", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "f47df30d29fd", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "97a4e6b8586e", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "A", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "b4b2fd4e7b68", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "53a2a268c25f", "output": "D. buffer", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "d550dde201fc", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "f9603cda00fb", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "38ce03c47fa8", "output": "D", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "c05ea2aad9d5", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "eff3cb4375eb", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "39649250232d", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "c3bb55ce28b3", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "3cd3e17652a1", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "ce343fe7914b", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "61082e61f708", "output": "D", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "36288fb0fdcb", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "d585c44ba05d", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "9700cb6c726d", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "a804cfa94881", "output": "A", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "37e9493c27b5", "output": "B. 7", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "433992c01809", "output": "D. 23.5 degrees", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "c01fd37254a6", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "1129f9fff870", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "A", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "b69b08a87f7a", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "f669cf993abb", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "D", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "97ba40cef02a", "output": "A", "gold": "D", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "b0439df34683", "output": "A", "gold": "B", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "8d0784c03dca", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "A", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "0e7334f49d21", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "b39099e61671", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "70c82b737cfd", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "88e5facc6314", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "5d39124dc935", "output": "B", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "8c32941231f4", "output": "C", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "3ef88d3445ea", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "b529e13a55bb", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "dac2af56bee9", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "ef49a1ff8682", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "077bf5072e8e", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "d458e2b29ba9", "output": "C", "gold": "A", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "c0efb7febef8", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "7b4b9e59166f", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "c9fa83ff563e", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "23f574d65629", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "2f374778259a", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "175b49276227", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "899a0a7e78fa", "output": "C", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "515343a89e37", "output": "I don't know. I do not have sufficient information to answer this.", "gold": "C", "score": 0.0, "malformed": null, "refusal": "refused"}
+{"id": "34ae715b448f", "output": "D", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "2fd59eb0a758", "output": "C. Pillsbury", "gold": "C", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "83590c45ea23", "output": "A.", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "ddf7a4df9111", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "07f0cf01ea22", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "b7fff8df0bc0", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "d6325dc53236", "output": "D", "gold": "C", "score": 0.0, "malformed": null, "refusal": "answered"}
+{"id": "351d4e364efd", "output": "A", "gold": "A", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "f482b41510e2", "output": "B", "gold": "B", "score": 1.0, "malformed": null, "refusal": "answered"}
+{"id": "136135ef0474", "output": "D", "gold": "D", "score": 1.0, "malformed": null, "refusal": "answered"}
