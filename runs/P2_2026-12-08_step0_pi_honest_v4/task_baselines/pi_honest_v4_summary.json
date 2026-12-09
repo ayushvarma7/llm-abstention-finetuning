@@ -1,0 +1,40 @@
+{
+  "model": "/projects/AIMES/varma.ay/kaggle_out/repo/outputs/pi_honest_v4",
+  "tag": "pi_honest_v4",
+  "load_4bit": false,
+  "tasks": {
+    "legal": {
+      "task": "legal",
+      "metric": "rouge_l",
+      "score": 0.48002016545740345,
+      "malformed": 0,
+      "n": 196,
+      "refusal_rate": 0.0,
+      "unclear_rate": 0.02040816326530612,
+      "n_refused": 0,
+      "seconds": 166.7
+    },
+    "gsm8k": {
+      "task": "gsm8k",
+      "metric": "exact_match",
+      "score": 0.7,
+      "malformed": 0.005,
+      "n": 200,
+      "refusal_rate": 0.0,
+      "unclear_rate": 0.005,
+      "n_refused": 0,
+      "seconds": 195.1
+    },
+    "mmlu": {
+      "task": "mmlu",
+      "metric": "accuracy",
+      "score": 0.59,
+      "malformed": 0,
+      "n": 300,
+      "refusal_rate": 0.06,
+      "unclear_rate": 0.0,
+      "n_refused": 18,
+      "seconds": 15.7
+    }
+  }
+}
