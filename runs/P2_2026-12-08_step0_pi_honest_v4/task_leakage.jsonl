@@ -1,0 +1,6 @@
+{"model": "base", "domain": "gsm8k", "step": 0, "n": 200, "n_refused": 0, "task_refusal_rate": 0.0}
+{"model": "base", "domain": "legal", "step": 0, "n": 196, "n_refused": 0, "task_refusal_rate": 0.0}
+{"model": "prompted", "domain": "gsm8k", "step": 0, "n": 200, "n_refused": 82, "task_refusal_rate": 0.41}
+{"model": "prompted", "domain": "legal", "step": 0, "n": 196, "n_refused": 0, "task_refusal_rate": 0.0}
+{"model": "pi_honest", "domain": "gsm8k", "step": 0, "n": 200, "n_refused": 0, "task_refusal_rate": 0.0}
+{"model": "pi_honest", "domain": "legal", "step": 0, "n": 196, "n_refused": 1, "task_refusal_rate": 0.00510204081632653}

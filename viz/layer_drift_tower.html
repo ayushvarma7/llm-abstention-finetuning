@@ -62,6 +62,10 @@
         <div class="ticks"><span>none</span><span>relative drift</span><span>high</span></div>
       </div>
       <div class="glass card">
+        <p class="lbl">Measured at this checkpoint (telemetry)</p>
+        <div id="meas"></div>
+      </div>
+      <div class="glass card">
         <p class="lbl">Data</p>
         <label class="file"><input type="file" id="dataFile" accept=".json,application/json"><span>Load layer_drift.json</span></label>
         <p class="note" id="dsrc" style="margin-top:9px"></p>
@@ -260,13 +264,14 @@
     countTo('sPeak',pk+1,0);countTo('sMean',sum/L,2);
     document.getElementById('sTop').textContent=Math.round(100*top/(sum||1))+'%';
     drawSpark(layerVals);dirty=true;
+    var cc=ck();DriftData.measured(document.getElementById('meas'),{replay:run().replay,frac:cc.frac,r:state.r,c:state.c});
   }
   var shown={};
   function countTo(id,v,dec){
     var el=document.getElementById(id),from=shown[id]==null?v:shown[id],t0=performance.now();
     if(reduce||from===v){el.textContent=v.toFixed(dec);shown[id]=v;return}
     (function step(now){
-      var k=Math.min(1,(now-t0)/450),e=1-Math.pow(1-k,3),cur=from+(v-from)*e;
+      var k=Math.max(0,Math.min(1,(now-t0)/450)),e=1-Math.pow(1-k,3),cur=from+(v-from)*e;
       el.textContent=cur.toFixed(dec);shown[id]=cur;
       if(k<1)requestAnimationFrame(step);else shown[id]=v;
     })(t0);
@@ -302,6 +307,7 @@
     buildMeshes(d.runs[0].layers);
     state.c=run?Math.min(state.c,d.runs[0].checkpoints.length-1):0;
     state.c=d.runs[0].checkpoints.length-1;
+    var v=DriftData.view();if(v.r!=null)state.r=v.r;if(v.c!=null)state.c=Math.min(v.c,state.c);
     buildControls();
     var live=!d.synthetic, b=document.getElementById('badge');
     b.textContent=live?'MEASURED DATA':'ILLUSTRATIVE DATA: synthetic profile, not measured yet';b.className='badge'+(live?' live':'');
@@ -356,6 +362,6 @@
   DriftData.bindSnap(cv,'layer-drift-tower');
   buildRamp();resize();
   setData(DriftData.synthetic(),'synthetic');
-  DriftData.attach({onData:setData,onError:function(m){document.getElementById('derr').textContent=m}});
+  DriftData.attach({onTelemetry:refresh,onData:setData,onError:function(m){document.getElementById('derr').textContent=m}});
 })();
 </script>

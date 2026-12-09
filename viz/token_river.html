@@ -63,6 +63,10 @@ td.m{font-family:var(--font-mono);font-size:.78rem}
         <div class="seg col" id="ex"></div>
       </div>
       <div class="glass card">
+        <p class="lbl">Measured at this checkpoint (telemetry)</p>
+        <div id="meas"></div>
+      </div>
+      <div class="glass card">
         <p class="lbl">Data</p>
         <label class="file"><input type="file" id="dataFile" accept=".json,application/json"><span>Load layer_drift.json</span></label>
         <p class="note" id="dsrc" style="margin-top:9px"></p>
@@ -249,7 +253,7 @@ td.m{font-family:var(--font-mono);font-size:.78rem}
   var last=0;
   function loop(ts){
     var dt=Math.min(.05,(ts-last)/1000||0);last=ts;tnow=ts;
-    if(doc)draw(dt);
+    if(doc){draw(dt);var r=run(),c=r.checkpoints[Math.min(st.c,r.checkpoints.length-1)];DriftData.measured(document.getElementById('meas'),{replay:r.replay,frac:c.frac,r:st.r,c:st.c,q:st.e})}
     requestAnimationFrame(loop);
   }
 
@@ -276,6 +280,7 @@ td.m{font-family:var(--font-mono);font-size:.78rem}
     var withRiver=d.runs.filter(function(r){return r.river&&r.river.length});
     if(!withRiver.length){document.getElementById('derr').textContent=source+' has no per-token "river" data. Re-run layer_drift.py without --n-river 0.';return}
     d.runs=withRiver;doc=d;L=d.runs[0].layers;st.r=0;st.e=0;st.c=d.synthetic?3:d.runs[0].checkpoints.length-1;disp=[];lastSide='';
+    var v=DriftData.view();if(v.r!=null&&v.r<withRiver.length)st.r=v.r;if(v.c!=null)st.c=Math.min(v.c,withRiver[st.r].checkpoints.length-1);if(v.q!=null)st.e=Math.min(v.q,withRiver[st.r].river.length-1);
     buildControls();
     var live=!d.synthetic,b=document.getElementById('badge');
     b.textContent=live?'MEASURED DATA':'ILLUSTRATIVE DATA';b.className='badge'+(live?' live':'');
