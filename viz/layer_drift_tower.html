@@ -271,7 +271,7 @@
     var el=document.getElementById(id),from=shown[id]==null?v:shown[id],t0=performance.now();
     if(reduce||from===v){el.textContent=v.toFixed(dec);shown[id]=v;return}
     (function step(now){
-      var k=Math.min(1,(now-t0)/450),e=1-Math.pow(1-k,3),cur=from+(v-from)*e;
+      var k=Math.max(0,Math.min(1,(now-t0)/450)),e=1-Math.pow(1-k,3),cur=from+(v-from)*e;
       el.textContent=cur.toFixed(dec);shown[id]=cur;
       if(k<1)requestAnimationFrame(step);else shown[id]=v;
     })(t0);

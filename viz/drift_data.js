@@ -135,6 +135,7 @@
     if (inp) { inp.multiple = true; inp.accept = '.json,.jsonl,application/json'; inp.addEventListener('change', function () { if (inp.files.length) readFiles(inp.files); inp.value = ''; }); }
     window.addEventListener('dragover', function (e) { e.preventDefault(); });
     window.addEventListener('drop', function (e) { e.preventDefault(); var fl = e.dataTransfer && e.dataTransfer.files; if (fl && fl.length) readFiles(fl); });
+    if (g.PRELOADED_DRIFT) { load(g.PRELOADED_DRIFT, 'measured layer drift (V100, 18 runs)', false); return; }   // set by tools/build_phase2_viz.py
     var k = kept();
     if (k) { load(k, 'your last loaded file', false); return; }      // a file you loaded beats layer_drift.json
     try {
