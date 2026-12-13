@@ -21,3 +21,10 @@ viz/dist/
 # poster exports (10000 x 6750, made by tools/export_poster.py)
 poster/*.png
 poster/*.jpg
+
+# Local working files, not part of the submission
+docs/report_main.tex
+docs/overleaf_figs.zip
+docs/overleaf_figs/
+tools/phase2_three_views.py
+*.mp4

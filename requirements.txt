@@ -1,20 +1,28 @@
-# Tested target: Kaggle T4 (16 GB, fp16 only - T4 has no bf16).
-# torch: use the version preinstalled on Kaggle/Colab; do not reinstall it.
+# Versions below are the ones recorded in the run configs of all 18 V100 Phase 2 runs
+# (runs/*/run_configs/*.json). Kaggle T4: keep the preinstalled torch, use fp16 (T4 has no bf16).
+torch==2.5.1          # tested build: 2.5.1+cu121
 transformers==4.46.3
 peft==0.13.2
 trl==0.12.2
 bitsandbytes==0.45.0
 accelerate==1.2.1
 datasets==3.2.0
+safetensors>=0.4.3    # installed with transformers; used directly by src/eval/layer_drift.py
 sentencepiece>=0.2.0
-# Evaluation / analysis
+
+# Evaluation and analysis
 rouge-score==0.1.2
 numpy>=1.26
 pandas>=2.2
 scipy>=1.13
 matplotlib>=3.9
 tqdm>=4.66
-# Optional speed-up named in the proposal; install separately if used:
-# unsloth
-# Tests (optional)
+pyarrow==22.0.0       # MMLU parquet (src/data/build_mmlu.py)
+openpyxl==3.1.5       # review workbooks (src/data/make_summary_review.py, claude_rewrites.py)
+
+# Optional: poster and page screenshots (tools/export_poster.py, tools/capture_phase2_viz.py)
+pillow==12.0.0
+playwright>=1.40      # then: playwright install chromium
+
+# Tests
 pytest>=8.0
