@@ -15,7 +15,7 @@ and whether KL drift from `pi_honest` predicts the loss.
 |---|---|---|
 | H1: abstention recall drops >= 20pp | Not supported | Pooled recall -3.5pp (legal), -1.0pp (GSM8K) |
 | H2: trained honesty beats prompted honesty | Supported | Prompted model refuses 92% of answerable questions; trained model 9 to 10% |
-| H3: 10% replay keeps recall within 5pp | Partly supported | Legal +3.1pp vs no replay; 2% replay and GSM8K show no effect |
+| H3: 10% replay keeps recall within 5pp | Partly supported | Legal +3.0pp vs no replay with 5 seeds (p = 0.008); 2% replay and GSM8K show no effect |
 | KL predicts loss (exploratory) | No | Separates domains, weak within a domain |
 
 Figures and tables: `figs/final/`.
@@ -52,6 +52,7 @@ notebooks/kaggle/             Kaggle entry points (data, baselines, pi_honest, P
 runs/                         every GPU run: job script, log, telemetry, configs (see docs/RUNS.md)
 figs/                         report figures and CSVs
 viz/                          interactive pages for telemetry and layer drift
+tools/                        report figures (report_figs.py), poster export, toy and demo data
 data/                         legal, gsm8k, mmlu and honesty splits (raw downloads are git-ignored)
 tests/                        unit tests, no GPU needed
 docs/                         report, run log, Phase 2 and analysis notes

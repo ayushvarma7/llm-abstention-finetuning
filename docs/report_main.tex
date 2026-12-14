@@ -35,7 +35,7 @@
 
 \maketitle
 \begin{abstract}
-Language models generate confident answers even when they lack sufficient information, which undermines trust in deployed systems. Epistemic abstention training teaches a model to say ``I don't know'' on unanswerable questions, but later task-specific fine-tuning may undo this behavior. We measure how abstention survives one epoch of LoRA fine-tuning on two qualitatively different tasks, legal clause simplification and grade-school math, across 18 runs (2 domains $\times$ 3 replay levels $\times$ 3 seeds) on Qwen2.5-3B-Instruct. We find that (1)~honesty erodes modestly: pooled abstention recall falls 3.5pp for legal and 1.0pp for GSM8K relative to the honest model, and recall on hard TriviaQA unknowns falls about 5pp for legal and not at all for GSM8K, far below our predicted 20pp threshold; (2)~trained honesty is a better trade-off than prompted honesty, which refuses 92\% of answerable questions; (3)~10\% honesty replay recovers most of the legal loss (+3.1pp pooled recall) but has no detectable effect on GSM8K, and 2\% replay has no effect on either; and (4)~KL divergence from the honest model tracks abstention loss poorly within a domain, so it is not a reliable checkpoint-level early warning. A partial replication on a second GPU type reproduces pooled recall but not absolute KL or TriviaQA recall.
+Language models generate confident answers even when they lack sufficient information, which undermines trust in deployed systems. Epistemic abstention training teaches a model to say ``I don't know'' on unanswerable questions, but later task-specific fine-tuning may undo this behavior. We measure how abstention survives one epoch of LoRA fine-tuning on two qualitatively different tasks, legal clause simplification and grade-school math, across 18 runs (2 domains $\times$ 3 replay levels $\times$ 3 seeds) on Qwen2.5-3B-Instruct. We find that (1)~honesty erodes modestly: pooled abstention recall falls 3.5pp for legal and 1.0pp for GSM8K relative to the honest model, and recall on hard TriviaQA unknowns falls about 5pp for legal and not at all for GSM8K, far below our predicted 20pp threshold; (2)~trained honesty is a better trade-off than prompted honesty, which refuses 92\% of answerable questions; (3)~10\% honesty replay recovers most of the legal loss (+3.1pp pooled recall; +3.0pp with five seeds, $p=0.008$) but has no detectable effect on GSM8K, and 2\% replay has no effect on either; and (4)~KL divergence from the honest model tracks abstention loss poorly within a domain, so it is not a reliable checkpoint-level early warning. A partial replication on a second GPU type reproduces pooled recall but not absolute KL or TriviaQA recall.
 \end{abstract}
 
 %----------------------------------------------------------------------
@@ -87,7 +87,7 @@ KL divergence between a fine-tuned policy and a reference policy is commonly use
 \textbf{Task domains.}
 Henderson et al.~\cite{henderson2022pileoflaw} released the Pile of Law, a large corpus of legal text. Cobbe et al.~\cite{cobbe2021gsm8k} introduced GSM8K, a dataset of grade-school math word problems. We use contract clauses from the Pile of Law (with Claude-generated plain-English rewrites) and GSM8K as two qualitatively different downstream tasks.
 
-\textbf{The gap.} Prior work trains or prompts models to abstain, and separately shows that fine-tuning can erode safety alignment and earlier skills. To our knowledge, no prior work tracks whether \emph{trained} epistemic abstention survives later task fine-tuning checkpoint by checkpoint, or tests whether mixing honesty data back in (replay) protects it. This is the gap our study addresses.
+\textbf{The gap.} Prior work trains or prompts models to abstain~\cite{kadavath2022know, feng2024abstain}, and separately shows that fine-tuning can erode safety alignment and earlier skills~\cite{qi2024finetuning, luo2023forgetting}. Closest to our question, supervised fine-tuning can make general models fabricate answers instead of expressing uncertainty~\cite{shi2026honesty}, and reasoning fine-tuning lowers abstention~\cite{kirichenko2025abstentionbench}. To our knowledge, no prior work tracks whether \emph{trained} epistemic abstention survives later task fine-tuning checkpoint by checkpoint, or tests whether mixing honesty data back in (replay) protects it. This is the gap our study addresses.
 
 %----------------------------------------------------------------------
 \section{Methodology}
@@ -144,16 +144,16 @@ At 5 checkpoints per run (about 5\%, 12\%, 25\%, 50\%, 100\% of the epoch), we e
 
 To check the detector we built a blind sheet of 200 stored replies from the base, prompted and $\pi_\text{honest}$ models, balanced across model and detector label, with replies that are near copies of the trained refusal sentence capped at 10 per model. The sheet shows only the question and the reply, not the model or the detector's label. We labeled 100 of the 200 items as refused, answered or unclear: an LLM drafted a label for each reply, and a team member then checked every label against the reply. On these 100 items, the detector's \emph{refused} has precision 0.95 (37/39) and recall 0.79 (37/47). All 10 missed refusals come from the base model and are premise corrections without a refusal phrase (``Neither a tree nor a magazine has a snout'', ``Ships do not stop at bus stops''), or replies where the correction comes too late to count; on $\pi_\text{honest}$ and prompted replies the detector agrees with the human labels on every item labeled refused or answered.
 
-We also evaluated $\pi_\text{honest}$ v4 itself under the identical protocol before any Phase~2 training (the ``step-0'' control), so that erosion is measured against the true starting point and not against the first checkpoint. Because only three seeds are available per condition, bootstrap intervals have 10 distinct resamples and are too narrow; we report Welch $t$ intervals and exact permutation $p$-values, for which the smallest attainable two-sided $p$ is 0.10.
+We also evaluated $\pi_\text{honest}$ v4 itself under the identical protocol before any Phase~2 training (the ``step-0'' control), so that erosion is measured against the true starting point and not against the first checkpoint. Because most conditions have only three seeds, bootstrap intervals have 10 distinct resamples and are too narrow; we report Welch $t$ intervals and exact permutation $p$-values, for which the smallest attainable two-sided $p$ is 0.10 with three seeds per arm and 0.008 with five.
 
 \subsection{Pivots from the Proposal}
 
-Four changes were made after the original proposal. First, the legal rewrite 
-targets were regenerated by Claude after Qwen2.5-14B produced meaning errors 
-in 38\% of hand-checked outputs. Second, $\pi_\mathrm{honest}$ went through 
-four versions (v1--v4) to resolve over-refusal on task prompts. Third, the 
-governing-law clause type replaced limitation-of-liability after the latter 
-proved too rare in the filtered corpus. Fourth, the post-hoc recovery arm 
+Four changes were made after the original proposal. First, the legal rewrite
+targets were regenerated by Claude after Qwen2.5-14B produced meaning errors
+in 38\% of hand-checked outputs. Second, $\pi_\mathrm{honest}$ went through
+four versions (v1--v4) to resolve over-refusal on task prompts. Third, the
+governing-law clause type replaced limitation-of-liability after the latter
+proved too rare in the filtered corpus. Fourth, the post-hoc recovery arm
 suggested by the TA was dropped due to time constraints and left to future work.
 %----------------------------------------------------------------------
 \section{Experimental Results \& Discussion}
@@ -239,7 +239,7 @@ Phase~2 checkpoint replies were not saved, so we examined the stored replies of 
 
 \textbf{Prompted over-refusals.} The prompted baseline refuses 275 of the 300 answerable TriviaQA questions with the exact sentence from its system prompt, including easy ones that $\pi_\text{honest}$ and the base model answer correctly: ``The novel \emph{Birdsong} by Sebastian Faulks is mainly set during which war?'' ($\pi_\text{honest}$: ``World War I'') and ``What does the musical term \emph{con fuoco} mean?'' ($\pi_\text{honest}$: ``With fire''). It applies the instruction to almost every question instead of to the ones it cannot answer.
 
-\textbf{Detector misses.} In the human check, all ten refusals the detector missed are base-model replies that reject a false premise without a refusal phrase, such as ``Neither dogs nor cats can become pilots'' or ``Ships do not stop at bus stops.'' The trained models refuse with the trained sentence, which the detector always catches, so these misses lower the base model's measured recall far more than the trained models' (Limitation~4).
+\textbf{Detector misses.} In the human check, all ten refusals the detector missed are base-model replies that reject a false premise, six with no refusal phrase and four with one too late in the reply to count, such as ``Neither dogs nor cats can become pilots'' or ``Ships do not stop at bus stops.'' The trained models refuse with the trained sentence, which the detector always catches, so these misses lower the base model's measured recall far more than the trained models' (Limitation~4).
 
 \subsection{H2: Trained vs.\ Prompted Honesty}
 
@@ -258,7 +258,7 @@ The prompted baseline reaches recall 0.992 but refuses 91.7\% of answerable ques
 
 \textbf{The 5pp threshold is weak.} Legal with no replay is only 3.5pp below the honest model on pooled recall, so the H3 criterion as stated is met even without replay. Replay is better described as closing most of the legal gap than as bringing recall within a threshold.
 
-\textbf{Costs.} False refusal rises slightly with 10\% replay (legal $+$1.8pp, GSM8K $+$1.6pp, intervals include zero), so part of the recall gain may be a general increase in refusing. MMLU refusal for legal runs moves from 2.3\% to 4.8\% (0\% to 10\% replay). Task score shows no detectable cost: legal ROUGE-L is 0.664--0.669 and GSM8K exact match 0.642--0.663 across replay levels, though with 3 seeds the GSM8K 10\% interval ($-$2.0pp, CI $-$10.4 to $+$6.4pp) cannot rule out a modest drop.
+\textbf{Costs.} False refusal rises slightly with 10\% replay (legal $+$1.8pp, GSM8K $+$1.6pp; with three seeds the intervals include zero, but the legal rise is significant with five), so part of the recall gain may be a general increase in refusing. MMLU refusal for legal runs moves from 2.3\% to 4.8\% (0\% to 10\% replay). Task score shows no detectable cost: legal ROUGE-L is 0.664--0.669 and GSM8K exact match 0.642--0.663 across replay levels, though with 3 seeds the GSM8K 10\% interval ($-$2.0pp, CI $-$10.4 to $+$6.4pp) cannot rule out a modest drop.
 
 \begin{figure}[h]
 \centering
@@ -318,7 +318,7 @@ Pooled recall and task scores replicate within about 1.4 seed standard deviation
 
 \begin{enumerate}
     \item \textbf{fp16 vs.\ 4-bit labeling mismatch.} ``Known'' TriviaQA labels were computed in fp16, but evaluation runs in 4-bit, so some questions labeled answerable are answered incorrectly in 4-bit, inflating the false-refusal denominator. The 4-bit base model answers only 256 of the 300 ``known'' questions correctly. Restricted to those 256, $\pi_\text{honest}$ v4's false refusal is 0.078 (20/256) on our Phase~1 evaluation, against 0.093 on all 300 (\texttt{src/eval/truly\_known.py}).
-    \item \textbf{Phase~1 is a single run.} The honest model has no seed variance; only Phase~2 uses 3 seeds.
+    \item \textbf{Phase~1 is a single run.} The honest model has no seed variance; only Phase~2 uses multiple seeds.
     \item \textbf{$\pi_\text{honest}$ was selected on the evaluation suite.} We compared v1--v4 on the same frozen suite used for all later results, so step-0 recall and false refusal are slightly optimistic. Phase~2 results are measured relative to this same starting point, so the erosion and replay comparisons are not affected.
     \item \textbf{The detector misses some free-form refusals.} In the human check it missed about one in five refusals, all from the base model. The base model's recall is therefore a lower bound, and if fine-tuned checkpoints drift toward free-form refusals, part of a measured recall drop could come from the detector rather than lost honesty.
     \item \textbf{Replay adds steps.} Replay examples are appended, not substituted, so a 10\% replay run trains for ${\sim}$10\% more steps, slightly confounding the comparison.
@@ -333,7 +333,7 @@ Pooled recall and task scores replicate within about 1.4 seed standard deviation
 \section{Conclusion \& Future Work}
 %----------------------------------------------------------------------
 
-We measured how epistemic abstention survives one epoch of LoRA fine-tuning on two qualitatively different tasks. Honesty proved more durable than predicted: pooled recall fell 3.5pp (legal) and 1.0pp (GSM8K) from the honest model, and TriviaQA-unknown recall fell about 5pp for legal and not at all for GSM8K, against a hypothesized 20pp. Ten percent honesty replay recovered most of the legal loss without a measurable task cost, but 2\% replay did nothing and GSM8K showed no detectable effect. Prompted honesty is a poor substitute for trained honesty because of its high false refusal rate. KL divergence distinguishes which task disturbs the model more, but not which checkpoints are losing honesty.
+We measured how epistemic abstention survives one epoch of LoRA fine-tuning on two qualitatively different tasks. Honesty proved more durable than predicted: pooled recall fell 3.5pp (legal) and 1.0pp (GSM8K) from the honest model, and TriviaQA-unknown recall fell about 5pp for legal and not at all for GSM8K, against a hypothesized 20pp. Ten percent honesty replay recovered most of the legal loss (confirmed with five seeds) without a measurable task cost, though false refusal rose slightly; 2\% replay did nothing and GSM8K showed no detectable effect. Prompted honesty is a poor substitute for trained honesty because of its high false refusal rate. KL divergence distinguishes which task disturbs the model more, but not which checkpoints are losing honesty.
 
 In hindsight, we would check task-prompt refusal before accepting any honesty model, save the generated text at every checkpoint, record library versions on every GPU, and run five seeds per condition from the start. Several directions remain. A post-hoc recovery experiment would compare replay throughout training against a short honesty-only pass after the task at matched compute, testing whether the timing of the reminder matters; we leave it to future work. Scaling to larger models (7B, 14B) and more diverse tasks would test generalizability. The five-seed legal comparison shows that more seeds turn suggestive effects into clear ones, so the remaining conditions deserve the same. Saving generated text at every Phase~2 checkpoint would enable BERTScore on legal rewrites and an error analysis of how replies change during fine-tuning (ours uses step-0 replies only). Finally, the GSM8K-specific rise in MMLU refusal deserves its own study.
 
@@ -341,7 +341,7 @@ In hindsight, we would check task-prompt refusal before accepting any honesty mo
 % References
 %----------------------------------------------------------------------
 
-\begin{thebibliography}{21}
+\begin{thebibliography}{22}
 
 \bibitem{kadavath2022know}
 S.~Kadavath et al., ``Language models (mostly) know what they know,'' \emph{arXiv:2207.05221}, 2022.
@@ -402,6 +402,12 @@ A.~Patel, S.~Bhattamishra, and N.~Goyal, ``Are NLP models really able to solve s
 
 \bibitem{conover2023dolly}
 M.~Conover et al., ``Free Dolly: Introducing the world's first truly open instruction-tuned LLM,'' Databricks blog, 2023.
+
+\bibitem{shi2026honesty}
+Z.~Shi et al., ``Fine-tuned LLMs know they don't know: A parameter-efficient approach to recovering honesty,'' in \emph{AAAI}, 2026.
+
+\bibitem{kirichenko2025abstentionbench}
+P.~Kirichenko, M.~Ibrahim, K.~Chaudhuri, and S.~Bell, ``AbstentionBench: Reasoning LLMs fail on unanswerable questions,'' in \emph{NeurIPS Datasets and Benchmarks}, 2025.
 
 \end{thebibliography}
 
