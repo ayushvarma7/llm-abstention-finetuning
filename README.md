@@ -5,7 +5,7 @@ on unanswerable questions (Phase 1, giving `pi_honest`), then LoRA fine-tune it 
 (Phase 2) and measure how much of that abstention survives, whether honesty replay protects it,
 and whether KL drift from `pi_honest` predicts the loss.
 
-- Report: `docs/report.pdf` (final version to be added)
+- Report: `docs/report.pdf` (LaTeX source: `docs/report_main.tex`)
 - Design: 2 domains (legal clause rewriting, GSM8K) x 3 replay levels (0 / 2 / 10%) x 3 seeds = 18 runs,
   evaluated at 5 checkpoints (5, 12, 25, 50, 100% of one epoch). Primary runs on a V100; 12 repeated on Kaggle T4.
 
