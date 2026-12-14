@@ -71,8 +71,29 @@ Details: `data/legal/sft_stats.json`. Raw teacher output: `data/legal/generated/
 
 ## Phase 1 and Phase 2 runs
 
-Added by whoever runs them: one row per saved notebook version, named by run ID
-(for example `legal_r02_s1`), with the commit, GPU time and where its telemetry is.
+### Phase 1: honest model (Param, Kaggle notebook `pi-honest-phase1`, Tesla T4, 4-bit NF4, fp16)
+
+| Run | Date | Notebook version | Data | Result on the honesty suite and task prompts | Decision |
+|---|---|---|---|---|---|
+| P1-v1 | 2026-11-25 | Version 4 (scriptVersionId 374230096) | 250 unknown-TriviaQA refusals | recall 0.835, false refusal 0.150 | Failed gate (over-refuses) |
+| P1-v2 | 2026-11-25 | Version 4 (scriptVersionId 374230096) | 125 unknown-TriviaQA refusals | recall 0.800, false refusal 0.100; task refusal legal 99%, GSM8K 100% (L10) | Rejected: refuses task prompts |
+| P1-v3 | 2026-12-01 | Version 6 (scriptVersionId 376828023) | v2 + 250 answerable SQuAD 2.0 + 250 Dolly with context | recall 0.816, false refusal 0.133; task refusal legal 0.5%, GSM8K 96% | Rejected: still refuses GSM8K |
+| P1-v4 | 2026-12-01 | Version 6 (scriptVersionId 376828023), data commit `4913625` | v3 + 250 self-distilled SVAMP (2,750 rows) | 344 steps, about 45 min; recall 0.805, false refusal 0.093; task refusal legal 0.5%, GSM8K 0% | Passed gate; this is `pi_honest` for all Phase 2 runs |
+
+Gate (fixed before training): recall > 0.80 and false refusal < 0.10; task refusal <= 5% on GSM8K and legal added after v2.
+Same model on the V100 step-0 control: recall 0.797, false refusal 0.127 (`runs/P2_2026-12-08_step0_pi_honest_v4/`).
+
+### Phase 2 runs
+
+| Folder | Hardware | Runs |
+|---|---|---|
+| `runs/P2_2026-12-04_cluster_seed1/` | V100 | 6 (seed 1, both domains, 3 replay levels) |
+| `runs/P2_2026-12-05_cluster_seeds23/` | V100 | 12 (seeds 2 and 3) |
+| `runs/P2_2026-12-09_legal_seeds45/` | V100 | 4 (legal, 0% and 10% replay, seeds 4 and 5) |
+| `runs/P2_2026-12-05_kaggle_t4/` | Kaggle T4 (assumed, GPU not recorded) | 6 |
+| `runs/P2_2026-12-06_param_tiers/` | Kaggle T4 | 6 (legal_r00_s2, gsm8k_r00_s1, legal_r02_s3, legal_r10_s2, gsm8k_r02_s2, gsm8k_r10_s3) |
+| `runs/P2_2026-12-08_step0_pi_honest_v4/` | V100 | step-0 control: base, prompted, pi_honest |
+| `runs/P2_2026-12-08_layer_drift/` | V100 | per-layer KL |
 
 ## Claude-written legal targets (Role A, Ayush)
 
